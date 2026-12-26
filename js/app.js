@@ -287,7 +287,7 @@ cloud.onStatus = () => {
 };
 
 mountArt();
-$('#logo').innerHTML = `${ico('leaf', 38)}<span>Folhear</span>`;
+$('#logo').innerHTML = `<img src="icons/icon.svg?v=2" alt="" width="34" height="34"><span>Folhear</span>`;
 setupPwa();
 settle().then(() => { if (!store.state.onboarded) welcome(); });
 setInterval(tick, 250);

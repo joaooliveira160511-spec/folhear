@@ -1,5 +1,5 @@
 // Funciona sem internet: tenta a rede primeiro e cai para o que foi guardado.
-const CACHE = 'folhear-2';
+const CACHE = 'folhear-3';
 const FONTS = 'folhear-fontes';
 const COVERS = 'folhear-capas';
 const SHELL = [
