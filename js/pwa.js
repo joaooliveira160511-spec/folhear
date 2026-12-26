@@ -2,7 +2,7 @@ import { ico } from './art/index.js';
 import { sheet, toast } from './dom.js';
 
 let deferred = null;
-let lock = null;
+let lock = null, wanted = false, asking = false;
 
 export function setupPwa() {
   if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -21,14 +21,19 @@ export async function install() {
     <div class="sheet-btns"><button class="btn green" data-close="">Entendi</button></div>`, { label: 'Instalar' });
 }
 
-// Mantém a tela acesa no foco total, para o bloqueio automático não secar a árvore.
+// Mantém a tela acesa: no foco total (o bloqueio secaria a árvore) e no timer com alarme.
 export async function keepAwake(on) {
+  wanted = on;
   try {
-    if (on && !lock && document.visibilityState === 'visible') {
-      lock = await navigator.wakeLock?.request('screen');
+    if (on && !lock && !asking && document.visibilityState === 'visible') {
+      asking = true;
+      const got = await navigator.wakeLock?.request('screen');
+      asking = false;
+      if (got && !wanted) return got.release();
+      lock = got || null;
       lock?.addEventListener('release', () => { lock = null; });
-    } else if (!on && lock) { await lock.release(); lock = null; }
-  } catch { lock = null; }
+    } else if (!on && lock) { const old = lock; lock = null; await old.release(); }
+  } catch { lock = null; asking = false; }
 }
 
 export async function notifyDone(title, body) {

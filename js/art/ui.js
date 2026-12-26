@@ -168,6 +168,15 @@ export default {
     line('M13.6 48.6H36', '#C99762', 2) + line('M12 57.4H22M27 57.4H30', '#5F3C20', 1.6) + line('M11 54.6H18', '#A87445', 1.6) +
     '<path d="M40 52.6H50Q51.4 52.6 51.4 54V55.4Q51.4 58 48.8 58H41.2Q38.6 58 38.6 55.4V54Q38.6 52.6 40 52.6Z" fill="#E8A72B"/>' + line('M41.6 54.8H45.4', '#FFE9A3', 1.6)),
 
+  'alarm': art(
+    line('M20 52L15.5 58M44 52L48.5 58', '#84562F', 5) +
+    '<path d="M9.5 23C7 13.5 15.5 6.5 23.5 9Z" fill="#F2B84B" stroke="#F2B84B" stroke-width="4" stroke-linejoin="round"/>' +
+    '<path d="M54.5 23C57 13.5 48.5 6.5 40.5 9Z" fill="#D9932B" stroke="#D9932B" stroke-width="4" stroke-linejoin="round"/>' +
+    '<circle cx="32" cy="34" r="23" fill="#E5604D"/>' +
+    '<path d="M48.3 17.7A23 23 0 0 1 15.7 50.3Z" fill="#C4463A"/>' +
+    '<circle cx="32" cy="34" r="16.5" fill="#FFF6E3"/>' +
+    line('M32 24V34L39.5 38', '#3B3A33', 4.4) +
+    line('M16.6 29C18 23 22 19 27.6 17.2', '#FFFFFF', 3, ' opacity="0.55"')),
   'hourglass': art(
     line('M10.6 13V51', '#A87445', 4) + line('M53.4 13V51', '#84562F', 4) +
     '<path d="M16.4 12H47.6V17C47.6 25.4 36.8 27.6 36.8 32C36.8 36.4 47.6 38.6 47.6 47V52H16.4V47C16.4 38.6 27.2 36.4 27.2 32C27.2 27.6 16.4 25.4 16.4 17Z" fill="#9ADBF2" fill-opacity="0.3"/>' +

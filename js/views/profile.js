@@ -10,6 +10,7 @@ import { shelfList } from './books.js';
 import { accountCard } from './account.js';
 import { cloud } from '../cloud.js';
 import { pickFile, cropImage } from '../photo.js';
+import { preview } from '../alarm.js';
 
 /* ---------- gráfico dos últimos 14 dias ---------- */
 
@@ -86,7 +87,8 @@ export function profileView(s) {
   </section>
   <section class="panel rows" aria-label="Ajustes">
     <button class="set" data-act="install">${ico('phone', 36)}<span class="grow">Instalar no celular</span>${ico('g-right', 18)}</button>
-    <button class="set" data-act="notify" role="switch" aria-checked="${s.prefs.notify}">${ico('hourglass', 36)}<span class="grow">Avisar quando o tempo acabar</span><i class="switch"></i></button>
+    <button class="set" data-act="alarm" role="switch" aria-checked="${s.prefs.alarm}">${ico('alarm', 36)}<span class="grow">Alarme no fim do tempo</span><i class="switch"></i></button>
+    <button class="set" data-act="notify" role="switch" aria-checked="${s.prefs.notify}">${ico('hourglass', 36)}<span class="grow">Notificação no fim</span><i class="switch"></i></button>
     <button class="set" data-act="export">${ico('g-download', 24)}<span class="grow">Salvar uma cópia dos dados</span></button>
     <button class="set" data-act="import">${ico('g-upload', 24)}<span class="grow">Restaurar uma cópia</span></button>
     <button class="set danger" data-act="wipe">${ico('g-trash', 24)}<span class="grow">Apagar tudo</span></button>
@@ -117,6 +119,10 @@ export const profileActions = {
     if (r === 'now') toast('Meta maior, valendo já', 'flame');
   },
   install: () => { install(); return false; },
+  alarm: (d, { state }) => {
+    state.prefs.alarm = !state.prefs.alarm;
+    if (state.prefs.alarm) preview(); // para ouvir como é
+  },
   notify: async (d, { state, commit }) => {
     if (!state.prefs.notify) {
       if (!('Notification' in window)) return toast('Este navegador não mostra avisos', 'g-info');

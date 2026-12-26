@@ -32,7 +32,7 @@ export function freshState(now = Date.now()) {
     pact: null,
     pactsWon: 0,
     active: null,
-    prefs: { minutes: 45, mode: 'timer', species: 'carvalho', book: null, strict: false, notify: false },
+    prefs: { minutes: 45, mode: 'timer', species: 'carvalho', book: null, strict: false, notify: false, alarm: true },
   };
 }
 

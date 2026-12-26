@@ -16,6 +16,7 @@ import { cloud } from './cloud.js';
 import { heroFlame, weekStrip } from './views/streak.js';
 import { sessionsIn } from './engine.js';
 import { setupPwa, keepAwake, notifyDone } from './pwa.js';
+import * as alarm from './alarm.js';
 
 const ROUTES = {
   ler: { name: 'Ler', art: 'nav-read', view: homeView, mount: mountHome },
@@ -63,7 +64,21 @@ function render() {
   if (!s.active) document.title = r === 'ler' ? 'Folhear' : `${ROUTES[r].name} · Folhear`;
 }
 
+// Durante uma leitura: tela acesa quando precisa e o alarme já marcado.
+function aids() {
+  const s = store.state, a = s.active;
+  keepAwake(!!a && (a.strict || (a.mode === 'timer' && s.prefs.alarm)));
+  armAlarm();
+}
+function armAlarm() {
+  const s = store.state;
+  const st = s.active?.mode === 'timer' && s.prefs.alarm ? sessionState(s) : null;
+  if (st && !st.paused && !st.complete) alarm.arm(st.remaining);
+  else alarm.disarm();
+}
+
 function refresh() {
+  aids();
   store.save();
   if (store.saveFailed) toast('Sem espaço para salvar neste aparelho', 'g-info');
   render();
@@ -79,8 +94,8 @@ function commit() {
 
 function start() {
   const s = store.state, p = s.prefs;
+  if (p.alarm) alarm.unlock(); // ainda dentro do toque em Começar
   startSession(s, { mode: p.mode, minutes: p.minutes, species: p.species, book: p.book, strict: p.strict });
-  keepAwake(p.strict);
   commit();
   scrollTo(0, 0);
 }
@@ -88,7 +103,10 @@ function start() {
 function finish(opt = {}) {
   const r = finishSession(store.state, opt);
   if (!r) return;
-  keepAwake(false);
+  // Toca quando o tempo acaba; quem só volta bem depois vê o resultado em silêncio.
+  const due = r.alive && r.session.m === 'timer' && store.state.prefs.alarm && Date.now() - r.session.e < 90_000;
+  if (due) alarm.ring();
+  else alarm.stop();
   closeSheet();
   const events = reconcile(store.state);
   commit();
@@ -150,7 +168,6 @@ async function settle() {
     if (broke) return finish({ giveUp: true, now: broke });
     s.active.hiddenAt = null;
     if (sessionState(s).complete) return finish();
-    keepAwake(s.active.strict);
     refresh();
     cloud.sync();
     return;
@@ -170,7 +187,7 @@ function tick() {
     if (document.hidden) { const broke = strictBreak(s); if (broke) return finish({ giveUp: true, now: broke }); }
     const st = sessionState(s);
     if (st.complete) return finish();
-    if (tickLive($('#view'))) render();
+    if (tickLive($('#view'))) { render(); armAlarm(); }
     document.title = `${clock(s.active.mode === 'livre' ? st.elapsed : st.remaining)} · Folhear`;
   } else if (dayKey() !== today) settle();
 }
@@ -276,6 +293,14 @@ addEventListener('pagehide', () => {
   if (a && !a.hiddenAt) { a.hiddenAt = Date.now(); store.save(); }
 });
 addEventListener('online', () => cloud.sync());
+// Qualquer toque cala o alarme. Depois de recarregar a página, o primeiro toque religa o som.
+const touched = (e) => {
+  if (e.type === 'keydown' && alarm.ringing()) return alarm.stop();
+  if (store.state.active && store.state.prefs.alarm && !alarm.ready()) { alarm.unlock(); armAlarm(); }
+};
+addEventListener('pointerdown', () => { if (alarm.ringing()) alarm.stop(); }, true);
+addEventListener('pointerup', touched, true);
+addEventListener('keydown', touched, true);
 addEventListener('storage', (e) => { if (e.key === STORE_KEY) { store.reload(); render(); } });
 
 /* ---------- partida ---------- */
