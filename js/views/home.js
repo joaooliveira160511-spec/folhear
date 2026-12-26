@@ -8,6 +8,7 @@ import { gauge, paintGauge, paintPlant, bindDial, growth, digits, minutesToP } f
 import { streakPanel } from './streak.js';
 import { calendarPanel } from './calendar.js';
 import { shopPanel } from './shop.js';
+import { coverView } from './books.js';
 
 const speciesName = (id) => SPECIES.find((x) => x.id === id)?.name || '';
 const TABS = [
@@ -40,7 +41,7 @@ function setup(s) {
     </div>
     <div class="chips">
       <button class="chip" data-act="pick-species">${ico(p.species, 40)}<span>${esc(speciesName(p.species))}</span></button>
-      <button class="chip" data-act="pick-book">${ico('book', 36)}<span>${book ? esc(book.title) : 'Livro'}</span></button>
+      <button class="chip" data-act="pick-book">${book ? coverView(book, 27) : ico('book', 36)}<span>${book ? esc(book.title) : 'Livro'}</span></button>
       <button class="chip" data-act="strict" aria-pressed="${p.strict}">${ico('dome', 38)}<span>Foco total</span></button>
     </div>
     <p class="hint" ${p.strict ? '' : 'hidden'}>Sair do app por ${RULES.strictLeaveSec} segundos seca a árvore. Rende 50% mais folhas.</p>

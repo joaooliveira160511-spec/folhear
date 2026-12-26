@@ -23,6 +23,9 @@ export function freshState(now = Date.now()) {
     days: {},
     sessions: [],
     books: [],
+    photos: {},
+    removed: [],
+    savedAt: 0,
     claimed: {},
     week: null,
     month: null,
@@ -33,6 +36,12 @@ export function freshState(now = Date.now()) {
   };
 }
 
+// Só entram imagens geradas pelo próprio app e capas do catálogo aberto.
+const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+const COVER = /^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg(\?default=false)?$/;
+export const safeCover = (url) => (COVER.test(url) ? url : '');
+export const safePhotos = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k, v]) => /^[\w-]+$/.test(k) && PHOTO.test(v)));
+
 // Aceita um arquivo de cópia de segurança ou um salvo antigo e completa o que faltar.
 export function hydrate(raw, now = Date.now()) {
   if (!raw || typeof raw !== 'object' || !raw.days || !Array.isArray(raw.sessions)) return null;
@@ -41,7 +50,9 @@ export function hydrate(raw, now = Date.now()) {
   s.profile = { ...base.profile, ...raw.profile };
   s.prefs = { ...base.prefs, ...raw.prefs };
   s.owned = [...new Set([...base.owned, ...(Array.isArray(raw.owned) ? raw.owned : [])])];
-  s.books = Array.isArray(raw.books) ? raw.books : [];
+  s.books = (Array.isArray(raw.books) ? raw.books : []).map((b) => ({ ...b, cover: safeCover(b.cover) }));
+  s.photos = safePhotos(raw.photos);
+  s.removed = Array.isArray(raw.removed) ? raw.removed : [];
   for (const n of ['leaves', 'diamonds', 'freezes', 'boost', 'bestStreak']) s[n] = Math.max(0, Math.floor(Number(s[n]) || 0));
   return s;
 }
@@ -507,12 +518,19 @@ export function equip(s, id) {
 
 /* ---------- livros ---------- */
 
-export function addBook(s, { title, author = '', pages = 0, color = 'verde' }, now = Date.now()) {
-  const b = { id: 'b' + now.toString(36), title: title.trim().slice(0, 80), author: author.trim().slice(0, 60), pages: Math.min(20000, Math.max(0, Math.floor(pages) || 0)), page: 0, color, added: now, done: null };
+export function addBook(s, { title, author = '', pages = 0, color = 'verde', cover = '', src = '' }, now = Date.now()) {
+  const b = { id: 'b' + now.toString(36) + Math.random().toString(36).slice(2, 6), cover: safeCover(cover), src, title: title.trim().slice(0, 80), author: author.trim().slice(0, 60), pages: Math.min(20000, Math.max(0, Math.floor(pages) || 0)), page: 0, color, added: now, done: null };
   if (!b.title) return null;
   s.books.push(b);
   s.prefs.book = b.id;
   return b;
+}
+
+export function removeBook(s, id) {
+  s.books = s.books.filter((b) => b.id !== id);
+  delete s.photos[id];
+  s.removed.push(id);
+  if (s.prefs.book === id) s.prefs.book = null;
 }
 
 export function setPage(s, id, page, now = Date.now()) {
@@ -531,6 +549,50 @@ export function finishBook(s, id, now = Date.now()) {
   if (b.pages) b.page = b.pages;
   if (s.prefs.book === id) s.prefs.book = null;
   return true;
+}
+
+/* ---------- juntar dois aparelhos ---------- */
+
+// Nada de leitura se perde: sessões, dias, livros e compras somam. Saldos e ajustes vêm do mais recente.
+export function merge(a, b) {
+  const [newer, older] = (a.savedAt || 0) >= (b.savedAt || 0) ? [a, b] : [b, a];
+  const out = structuredClone(newer);
+  const byId = (list) => new Map(list.map((x) => [x.id, x]));
+
+  out.sessions = [...new Map([...byId(older.sessions), ...byId(newer.sessions)]).values()].sort((x, y) => x.t - y.t);
+
+  out.removed = [...new Set([...(older.removed || []), ...(newer.removed || [])])];
+  const books = byId(older.books);
+  for (const bk of newer.books) {
+    const old = books.get(bk.id);
+    books.set(bk.id, old ? { ...old, ...bk, page: Math.max(old.page, bk.page), done: bk.done || old.done } : bk);
+  }
+  out.books = [...books.values()].filter((bk) => !out.removed.includes(bk.id));
+  out.photos = { ...older.photos, ...newer.photos };
+  for (const id of out.removed) delete out.photos[id];
+
+  out.owned = [...new Set([...older.owned, ...newer.owned])];
+  for (const [k, v] of Object.entries(older.claimed)) out.claimed[k] = Math.max(v, out.claimed[k] || 0);
+  out.bestStreak = Math.max(a.bestStreak, b.bestStreak);
+  out.pactsWon = Math.max(a.pactsWon, b.pactsWon);
+  out.startDay = a.startDay < b.startDay ? a.startDay : b.startDay;
+  out.lastSeen = a.lastSeen > b.lastSeen ? a.lastSeen : b.lastSeen;
+  out.onboarded = a.onboarded || b.onboarded;
+
+  const read = {};
+  for (const x of out.sessions) read[dayKey(x.t)] = (read[dayKey(x.t)] || 0) + x.s;
+  for (const k of new Set([...Object.keys(a.days), ...Object.keys(b.days)])) {
+    const x = newer.days[k], y = older.days[k];
+    const d = { ...y, ...x, s: Math.max(x?.s || 0, y?.s || 0, read[k] || 0) };
+    const done = x?.st === 'done' || y?.st === 'done' || (d.goal && d.s + 0.5 >= d.goal * 60);
+    if (done) d.st = 'done';
+    else if (x?.st === 'ice' || y?.st === 'ice') d.st = 'ice';
+    out.days[k] = d;
+  }
+
+  if (older.week && out.week?.id === older.week.id) out.week.claimed = [...new Set([...older.week.claimed, ...out.week.claimed])];
+  if (older.month && out.month?.id === older.month.id) out.month.claimed ||= older.month.claimed;
+  return out;
 }
 
 /* ---------- floresta ---------- */

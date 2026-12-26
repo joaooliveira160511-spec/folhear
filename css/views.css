@@ -326,3 +326,60 @@
 .goal-opt span { color: var(--soft); }
 .goal-opt:has(:checked) { background: var(--green); color: var(--green-ink); box-shadow: 0 4px 0 var(--green-d); }
 .goal-opt:has(:checked) span { color: inherit; }
+
+/* ---------- capas ---------- */
+
+.cover-box { position: relative; display: block; flex: none; width: var(--w); height: calc(var(--w) * 1.5); }
+.cover-box > .ico { position: absolute; inset: 0; margin: auto; }
+.cover-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--w) * .08); box-shadow: 0 3px 0 var(--edge); }
+.chip .cover-box { margin: 0 0 -2px; }
+
+/* ---------- livraria ---------- */
+
+.sheet.library { height: 92dvh; }
+.library .sheet-in { min-height: 100%; padding-bottom: 0; }
+.search { display: flex; gap: 8px; width: 100%; }
+.search input { flex: 1; min-width: 0; min-height: 46px; padding: 0 16px; border: 2px solid var(--line); border-radius: 16px; background: var(--bg); font-size: 1rem; }
+.search input:focus { border-color: var(--green); outline: none; }
+.shelves { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; flex: none; }
+.shelves button { min-height: 38px; padding: 0 14px; border-radius: 13px; background: var(--raise); font: 700 .9375rem/1 var(--title); color: var(--soft); }
+.shelves [aria-pressed="true"] { background: var(--green); color: var(--green-ink); }
+[data-status]:empty { display: none; }
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); align-content: start; gap: 8px; width: 100%; flex: 1; }
+.lib-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 4px; border-radius: 18px; }
+.lib-card b { font: 700 .8125rem/1.15 var(--title); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 6px; }
+.lib-card span:not(.cover-box) { font-size: .75rem; color: var(--soft); line-height: 1.2; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.lib-card i { position: absolute; top: 4px; right: 8px; display: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--green); color: var(--green-ink); }
+.lib-card[aria-pressed="true"] { background: #3C5426; box-shadow: inset 0 0 0 3px var(--green); }
+.lib-card[aria-pressed="true"] i { display: grid; }
+.lib-card:disabled { opacity: .5; }
+.lib-foot { position: sticky; bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; width: calc(100% + 44px); padding: 12px 22px calc(12px + var(--safe-b)); background: var(--panel); border-top: 2px solid var(--raise); }
+.lib-foot .btn.green { max-width: 340px; }
+.lib-foot .btn.flat { min-height: 34px; }
+.lib-foot small { color: var(--soft); font-weight: 600; font-size: .75rem; }
+
+/* ---------- fotos ---------- */
+
+.me-photo { position: relative; border-radius: 50%; }
+.me-photo i { position: absolute; right: -6px; bottom: -4px; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--green); color: var(--green-ink); box-shadow: 0 0 0 4px var(--bg); }
+.ava > img.ico { object-fit: cover; }
+.photo-slot { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; border: 3px dashed var(--line); color: var(--soft); }
+.photo-drop { align-self: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; width: 100px; height: 150px; border: 3px dashed var(--line); border-radius: 14px; color: var(--soft); overflow: hidden; }
+.photo-drop img { width: 100%; height: 100%; object-fit: cover; }
+.photo-drop:has(img) { border: 0; }
+.crop { position: relative; overflow: hidden; border-radius: 18px; background: var(--edge); touch-action: none; cursor: grab; flex: none; }
+.crop:active { cursor: grabbing; }
+.crop img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; }
+.crop.round-mask { border-radius: 50%; }
+.zoom { width: 240px; }
+.zoom input { width: 100%; accent-color: var(--green); }
+
+/* ---------- conta ---------- */
+
+.account { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.account h2 { margin-bottom: 0; }
+.account .hint { text-align: left; }
+.who { overflow-wrap: anywhere; }
+.acc-btns { display: flex; justify-content: space-between; align-items: center; }
+.form-error { color: var(--gold); text-align: center; margin: 0 auto; }
+.form .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }

@@ -8,7 +8,18 @@ export const shop = { shelf: 'itens' };
 const SHELVES = [['itens', 'Itens'], ['diamantes', 'Diamantes'], ['sementes', 'Sementes'], ['perfil', 'Perfil']];
 
 export const flameVars = (id) => (FLAMES.find((f) => f.id === id) || FLAMES[0]).c.map((c, i) => `--f${i + 1}:${c}`).join(';');
-export const avatarView = (avatar, frame, size) => `<span class="ava fr-${frame}" style="--s:${size}px">${ico(avatar, size)}</span>`;
+export const avatarView = (avatar, frame, size) => {
+  const photo = avatar === 'foto' && store.state.photos.avatar;
+  const face = photo ? `<img class="ico" src="${photo}" alt="" width="${size}" height="${size}">` : ico(avatar === 'foto' ? 'av-book' : avatar, size);
+  return `<span class="ava fr-${frame}" style="--s:${size}px">${face}</span>`;
+};
+
+const photoTile = (s) => {
+  const has = !!s.photos.avatar, on = has && s.profile.avatar === 'foto';
+  return `<button class="tile" data-act="${has && !on ? 'use-photo' : 'pick-photo'}">
+    <span class="tile-art">${has ? avatarView('foto', 'madeira', 60) : `<span class="photo-slot">${ico('g-camera', 30)}</span>`}</span>
+    <b>Sua foto</b><span class="${on ? 'have' : 'use'}">${on ? 'Trocar' : has ? 'Usar' : 'Escolher'}</span></button>`;
+};
 
 const price = (s, x) => `<span class="price ${s[x.coin || 'diamonds'] < x.price ? 'poor' : ''}">${coin(x.coin || 'diamonds', x.price, 18)}</span>`;
 
@@ -39,7 +50,7 @@ function tile(s, x) {
     <span class="tile-art">${preview(x.id, g.slot === 'species' ? 88 : 64)}</span><b>${x.name}</b>${foot}</button>`;
 }
 
-const group = (s, title, list, cls = '') => `<h3>${title}</h3><div class="tiles ${cls}">${list.map((x) => tile(s, x)).join('')}</div>`;
+const group = (s, title, list, cls = '', first = '') => `<h3>${title}</h3><div class="tiles ${cls}">${first}${list.map((x) => tile(s, x)).join('')}</div>`;
 
 const drawShelf = {
   itens: (s) => `
@@ -48,7 +59,7 @@ const drawShelf = {
   diamantes: (s) => `<div class="tiles packs">${PACKS.map((p) => `
     <button class="tile pack" data-act="buy" data-id="${p.id}"><span class="tile-art">${ico(p.art, 84)}</span><b>${p.diamonds} diamantes</b>${price(s, { ...p, coin: 'leaves' })}</button>`).join('')}</div>`,
   sementes: (s) => `<div class="tiles">${SPECIES.map((x) => tile(s, x)).join('')}</div>`,
-  perfil: (s) => group(s, 'Cor da chama', FLAMES) + group(s, 'Emblema', AVATARS) + group(s, 'Moldura', FRAMES) + group(s, 'Cenário', BANNERS, 'wide'),
+  perfil: (s) => group(s, 'Cor da chama', FLAMES) + group(s, 'Emblema', AVATARS, '', photoTile(s)) + group(s, 'Moldura', FRAMES) + group(s, 'Cenário', BANNERS, 'wide'),
 };
 
 export function shopPanel(s) {

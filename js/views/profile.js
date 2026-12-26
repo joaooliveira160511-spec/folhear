@@ -1,13 +1,15 @@
 import { store } from '../store.js';
-import { rank, stats, goalFor, changeGoal, addBook, setPage, finishBook, dayKey, addDays } from '../engine.js';
-import { DAILY_GOALS, BOOK_COLORS } from '../catalog.js';
+import { rank, stats, goalFor, changeGoal, dayKey, addDays } from '../engine.js';
+import { DAILY_GOALS } from '../catalog.js';
 import { fromKey, longDay, minutesLabel, WEEK_LETTERS } from '../dates.js';
 import { ico } from '../art/index.js';
-import { $, bar, esc, num, dec, sheet, closeSheet, toast, confirmSheet, leafRain } from '../dom.js';
+import { $, bar, esc, num, dec, sheet, closeSheet, toast, confirmSheet } from '../dom.js';
 import { avatarView } from './shop.js';
 import { install } from '../pwa.js';
-
-const bookVars = (id) => (BOOK_COLORS.find((c) => c.id === id) || BOOK_COLORS[0]).c.map((c, i) => `--b${i + 1}:${c}`).join(';');
+import { shelfList } from './books.js';
+import { accountCard } from './account.js';
+import { cloud } from '../cloud.js';
+import { pickFile, cropImage } from '../photo.js';
 
 /* ---------- gráfico dos últimos 14 dias ---------- */
 
@@ -53,46 +55,14 @@ export function mountProfile(root) {
   box.addEventListener('pointerleave', () => { tip.hidden = true; });
 }
 
-/* ---------- estante ---------- */
-
-function shelfRow(b) {
-  const p = b.pages ? b.page / b.pages : 0;
-  return `<button class="book-row ${b.done ? 'done' : ''}" data-act="book" data-id="${b.id}">
-    <span style="${bookVars(b.color)}">${ico('book', 52)}</span>
-    <span class="grow"><b>${esc(b.title)}</b>${b.author ? `<span>${esc(b.author)}</span>` : ''}${b.done ? '' : b.pages ? bar(p, '', b.title) : ''}</span>
-    <span class="pg">${b.done ? ico('g-check', 22) : b.pages ? `${Math.floor(p * 100)}%` : b.page ? `p. ${b.page}` : ''}</span></button>`;
-}
-
-export const bookForm = () => sheet(`
-  <h2>Novo livro</h2>
-  <form class="form" data-form="book">
-    <label>Título<input name="title" required maxlength="80" autocomplete="off"></label>
-    <label>Autoria<input name="author" maxlength="60" autocomplete="off"></label>
-    <label>Páginas<input name="pages" type="number" inputmode="numeric" min="1" max="20000"></label>
-    <fieldset><legend>Capa</legend><div class="covers">${BOOK_COLORS.map((c, i) => `<label class="cover" style="${bookVars(c.id)}"><input class="sr" type="radio" name="color" value="${c.id}" ${i ? '' : 'checked'}><span class="sr">${c.id}</span>${ico('book', 44)}</label>`).join('')}</div></fieldset>
-    <button class="btn green">Pôr na estante</button>
-  </form>`, { label: 'Novo livro' });
-
-export function bookSheet(s) {
-  const open = s.books.filter((b) => !b.done);
-  if (!open.length) return bookForm();
-  return sheet(`
-    <h2>Qual livro?</h2>
-    <div class="book-list">
-      ${open.map((b) => `<button class="book-row" data-act="set-book" data-id="${b.id}" aria-pressed="${b.id === s.prefs.book}"><span style="${bookVars(b.color)}">${ico('book', 46)}</span><span class="grow"><b>${esc(b.title)}</b></span>${b.id === s.prefs.book ? ico('g-check', 22) : ''}</button>`).join('')}
-    </div>
-    <div class="sheet-btns"><button class="btn green" data-act="new-book">Novo livro</button>${s.prefs.book ? '<button class="btn flat" data-act="set-book" data-id="">Ler sem livro</button>' : ''}</div>`, { label: 'Escolher livro' });
-}
-
 /* ---------- tela ---------- */
 
 export function profileView(s) {
   const r = rank(s), st = stats(s), p = s.profile, goal = goalFor(s, dayKey());
-  const reading = s.books.filter((b) => !b.done), done = s.books.filter((b) => b.done);
   return `
   <section class="me" aria-label="Perfil">
     <div class="banner">${ico(p.banner, 480)}</div>
-    ${avatarView(p.avatar, p.frame, 112)}
+    <button class="me-photo" data-act="pick-photo" aria-label="Trocar sua foto">${avatarView(p.avatar, p.frame, 112)}<i>${ico('g-camera', 20)}</i></button>
     <h1>${esc(p.name || 'Sem nome')}<button class="round tiny" data-act="rename" aria-label="Mudar nome">${ico('g-edit', 16)}</button></h1>
     <div class="rank"><b>${r.name}</b>${bar(r.progress, '', 'Próxima patente')}<span>${r.next ? `${r.next.name} com ${num(r.next.hours)} h` : 'Patente máxima'}</span></div>
     <button class="btn dark" data-act="dress">Personalizar</button>
@@ -106,13 +76,14 @@ export function profileView(s) {
   <section class="panel"><h2>Últimos 14 dias</h2>${chart(s)}</section>
   <section class="panel" aria-labelledby="h-shelf">
     <div class="head"><h2 id="h-shelf">Estante</h2><button class="btn green small" data-act="new-book">${ico('g-plus', 18)}Livro</button></div>
-    <div class="book-list">${[...reading, ...done.reverse()].map(shelfRow).join('') || `<div class="empty">${ico('book-open', 72)}<p>Nenhum livro por aqui ainda.</p></div>`}</div>
+    ${shelfList(s)}
   </section>
   <section class="panel" aria-labelledby="h-goal">
     <h2 id="h-goal">Meta diária</h2>
     <div class="goals5" role="group" aria-label="Meta diária">${DAILY_GOALS.map((g) => `<button data-act="goal" data-id="${g.min}" aria-pressed="${g.min === goal}"><b>${g.min}</b><span>${g.name}</span></button>`).join('')}</div>
     ${s.nextGoal ? `<p class="hint">A partir de amanhã: ${s.nextGoal.min} min</p>` : ''}
   </section>
+  ${accountCard()}
   <section class="panel rows" aria-label="Ajustes">
     <button class="set" data-act="install">${ico('phone', 36)}<span class="grow">Instalar no celular</span>${ico('g-right', 18)}</button>
     <button class="set" data-act="notify" role="switch" aria-checked="${s.prefs.notify}">${ico('hourglass', 36)}<span class="grow">Avisar quando o tempo acabar</span><i class="switch"></i></button>
@@ -122,41 +93,19 @@ export function profileView(s) {
   </section>`;
 }
 
-export function pageStep(b) {
-  return `<form class="form inline" data-form="page" data-id="${b.id}">
-    <label>Parou em que página?<input name="page" type="number" inputmode="numeric" min="0" ${b.pages ? `max="${b.pages}"` : ''} value="${b.page || ''}" placeholder="0"></label>
-    <button class="btn green">Salvar</button></form>`;
-}
-
 export const profileActions = {
-  'pick-book': (d, { state }) => { bookSheet(state); return false; },
-  'set-book': (d, { state }) => { state.prefs.book = d.id || null; closeSheet(); },
-  'new-book': () => { closeSheet(); bookForm(); return false; },
-  book: (d, { state }) => {
-    const b = state.books.find((x) => x.id === d.id);
-    if (!b) return false;
-    sheet(`
-      <div class="sheet-art" style="${bookVars(b.color)}">${ico('book', 120)}</div>
-      <h2>${esc(b.title)}</h2>
-      ${b.done ? `<p>Terminado em ${longDay(dayKey(b.done))}</p>` : pageStep(b)}
-      <div class="sheet-btns">
-        ${b.done ? '' : `<button class="btn gold" data-act="finish-book" data-id="${b.id}">Terminei este livro</button>`}
-        <button class="btn flat" data-act="drop-book" data-id="${b.id}">Tirar da estante</button>
-      </div>`, { label: b.title });
-    return false;
-  },
-  'finish-book': (d, { state }) => { finishBook(state, d.id); closeSheet(); leafRain(); toast('Livro terminado', 'trophy'); },
-  'drop-book': (d, { commit }) => {
-    closeSheet();
-    confirmSheet({ title: 'Tirar da estante?', text: 'O livro some da lista. As árvores ficam.', yes: 'Tirar', danger: true }).then((ok) => {
-      if (!ok) return;
-      const st = store.state;
-      st.books = st.books.filter((b) => b.id !== d.id);
-      if (st.prefs.book === d.id) st.prefs.book = null;
+  'pick-photo': (d, { commit }) => {
+    pickFile().then(async (file) => {
+      const data = file && (await cropImage(file, { width: 256, height: 256, round: true, title: 'Ajuste sua foto' }));
+      if (!data) return;
+      store.state.photos.avatar = data;
+      store.state.profile.avatar = 'foto';
       commit();
+      toast('Foto nova no perfil', 'gift');
     });
     return false;
   },
+  'use-photo': (d, { state }) => { state.profile.avatar = 'foto'; },
   rename: (d, { state }) => {
     sheet(`<h2>Seu nome</h2><form class="form" data-form="name"><label>Nome<input name="name" maxlength="24" value="${esc(state.profile.name)}" autocomplete="nickname"></label><button class="btn green">Salvar</button></form>`, { label: 'Seu nome' });
     return false;
@@ -198,17 +147,11 @@ export const profileActions = {
   },
   wipe: () => {
     confirmSheet({ title: 'Apagar tudo?', text: 'Ofensiva, floresta, diamantes e livros somem deste aparelho. Não dá para desfazer.', yes: 'Apagar tudo', danger: true })
-      .then((ok) => { if (ok) { store.reset(); location.reload(); } });
+      .then((ok) => { if (ok) { cloud.signOut(); localStorage.removeItem('folhear:owner'); store.reset(); location.reload(); } });
     return false;
   },
 };
 
 export const profileForms = {
-  book: (f, { state }) => { if (addBook(state, { ...Object.fromEntries(f), pages: Number(f.get('pages')) })) closeSheet(); },
   name: (f, { state }) => { state.profile.name = String(f.get('name')).trim().slice(0, 24); closeSheet(); },
-  page: (f, { state }, form) => {
-    const b = setPage(state, form.dataset.id, Number(f.get('page')));
-    if (b?.done) { leafRain(); toast('Livro terminado', 'trophy'); }
-    closeSheet('page');
-  },
 };

@@ -342,5 +342,7 @@ export default {
   'g-clock': glyph('M12 3.9A8.1 8.1 0 1 1 12 20.1A8.1 8.1 0 1 1 12 3.9ZM12 8V12.2L14.8 14'),
   'g-info': glyph('M12 3.9A8.1 8.1 0 1 1 12 20.1A8.1 8.1 0 1 1 12 3.9ZM12 12.2V15.8', '<circle cx="12" cy="8.2" r="1.7" fill="currentColor"/>'),
   'g-more': glyph('', '<circle cx="5" cy="12" r="2.3" fill="currentColor"/><circle cx="12" cy="12" r="2.3" fill="currentColor"/><circle cx="19" cy="12" r="2.3" fill="currentColor"/>'),
+  'g-camera': glyph('M8.4 6.8L9.6 4.6H14.4L15.6 6.8H18.4Q20.4 6.8 20.4 8.8V17.4Q20.4 19.4 18.4 19.4H5.6Q3.6 19.4 3.6 17.4V8.8Q3.6 6.8 5.6 6.8ZM12 9.8A3.2 3.2 0 1 1 12 16.2A3.2 3.2 0 1 1 12 9.8Z'),
+  'g-search': glyph('M10.6 4.4A6.2 6.2 0 1 1 10.6 16.8A6.2 6.2 0 1 1 10.6 4.4ZM15.4 15.4L19.8 19.8'),
   'g-swap': glyph('M4.6 8H19.2M15.6 4.2L19.4 8L15.6 11.6M19.4 16H4.8M8.4 12.4L4.6 16L8.4 19.8'),
 };

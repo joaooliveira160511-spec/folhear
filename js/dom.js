@@ -25,7 +25,7 @@ export function toast(text, icon = '') {
 
 /* ---------- folhas de diálogo, uma por vez ---------- */
 let chain = Promise.resolve();
-export function sheet(html, { cls = '', onOpen, label = '' } = {}) {
+export function sheet(html, { cls = '', onOpen, label = '', over = false } = {}) {
   const open = () => new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = `sheet ${cls}`;
@@ -41,11 +41,12 @@ export function sheet(html, { cls = '', onOpen, label = '' } = {}) {
     d.showModal();
     onOpen?.(d);
   });
+  if (over) return open(); // abre por cima do diálogo atual
   const p = chain.then(open);
   chain = p.catch(() => {});
   return p;
 }
-export const closeSheet = (value = '') => document.querySelector('dialog.sheet[open]')?.close(value);
+export const closeSheet = (value = '') => [...document.querySelectorAll('dialog.sheet[open]')].pop()?.close(value);
 
 export const confirmSheet = async ({ art = '', title, text = '', yes, no = 'Cancelar', danger = false }) =>
   (await sheet(`

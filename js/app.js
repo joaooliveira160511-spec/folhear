@@ -9,7 +9,10 @@ import { shopActions, shop } from './views/shop.js';
 import { calendarActions } from './views/calendar.js';
 import { goalsView, goalsActions, weeklyList } from './views/goals.js';
 import { forestView, forestActions, forest, plot } from './views/forest.js';
-import { profileView, mountProfile, profileActions, profileForms, pageStep } from './views/profile.js';
+import { profileView, mountProfile, profileActions, profileForms } from './views/profile.js';
+import { bookActions, bookForms, pageStep, hooks as bookHooks } from './views/books.js';
+import { accountActions, authSheet, statusText, hooks as accountHooks } from './views/account.js';
+import { cloud } from './cloud.js';
 import { heroFlame, weekStrip } from './views/streak.js';
 import { sessionsIn } from './engine.js';
 import { setupPwa, keepAwake, notifyDone } from './pwa.js';
@@ -56,10 +59,16 @@ function render() {
   if (!s.active) document.title = r === 'ler' ? 'Folhear' : `${ROUTES[r].name} · Folhear`;
 }
 
-function commit() {
+function refresh() {
   store.save();
   if (store.saveFailed) toast('Sem espaço para salvar neste aparelho', 'g-info');
   render();
+}
+
+// Depois de uma ação da pessoa: salva, redesenha e manda para a conta se algo mudou.
+function commit() {
+  cloud.changed();
+  refresh();
 }
 
 /* ---------- sessão ---------- */
@@ -119,8 +128,18 @@ async function showEvents(events) {
   }
 }
 
+// Virada de dia: não é ação de ninguém, então não vai para a conta sozinha.
+function turn() {
+  if (store.state.active) return render();
+  const events = reconcile(store.state);
+  today = dayKey();
+  cloud.baseline();
+  refresh();
+  if (events.length) showEvents(events);
+}
+
 // Coloca tudo em dia ao abrir, ao voltar para o app e na virada da meia-noite.
-function settle() {
+async function settle() {
   const s = store.state;
   if (s.active) {
     const broke = strictBreak(s);
@@ -128,11 +147,17 @@ function settle() {
     s.active.hiddenAt = null;
     if (sessionState(s).complete) return finish();
     keepAwake(s.active.strict);
+    refresh();
+    cloud.sync();
+    return;
   }
-  const events = reconcile(s);
   today = dayKey();
-  commit();
-  if (events.length) showEvents(events);
+  // Com conta, busca o outro aparelho antes de julgar se a chama apagou.
+  if (cloud.email && navigator.onLine) {
+    render();
+    await Promise.race([cloud.sync(), new Promise((ok) => setTimeout(ok, 5000))]);
+  }
+  turn();
 }
 
 function tick() {
@@ -156,12 +181,18 @@ async function welcome() {
       <div class="goal-list">${DAILY_GOALS.map((g) => `<label class="goal-opt"><input class="sr" type="radio" name="goal" value="${g.min}" ${g.min === 45 ? 'checked' : ''}><b>${g.min} min</b><span>${g.name}</span></label>`).join('')}</div>
       <label>Seu nome<input name="name" maxlength="24" autocomplete="nickname"></label>
       <button class="btn green">Começar</button>
-    </form>`, { label: 'Boas-vindas' });
+      ${cloud.ready ? '<button type="button" class="btn flat" data-have-account>Já tenho conta</button>' : ''}
+    </form>`, {
+    label: 'Boas-vindas',
+    cls: 'welcome',
+    onOpen: (d) => $('[data-have-account]', d)?.addEventListener('click', () => authSheet({ over: true })),
+  });
   if (!store.state.onboarded) { store.state.onboarded = true; commit(); }
 }
 
 const forms = {
   ...profileForms,
+  ...bookForms,
   welcome: (f, { state }) => {
     state.goal = Number(f.get('goal')) || 45;
     state.profile.name = String(f.get('name')).trim().slice(0, 24);
@@ -181,7 +212,7 @@ const jump = (hash, sel) => {
 };
 
 const actions = {
-  ...homeActions, ...shopActions, ...calendarActions, ...goalsActions, ...forestActions, ...profileActions,
+  ...homeActions, ...shopActions, ...calendarActions, ...goalsActions, ...forestActions, ...profileActions, ...bookActions, ...accountActions,
   start: () => { start(); return false; },
   pause: (d, { state }) => { sessionState(state).paused ? resumeSession(state) : pauseSession(state); },
   'finish-free': (d, { state }) => {
@@ -231,19 +262,32 @@ addEventListener('hashchange', () => {
 });
 document.addEventListener('visibilitychange', () => {
   const a = store.state.active;
-  if (document.hidden) { if (a) { a.hiddenAt = Date.now(); store.save(); } } else settle();
+  if (document.hidden) { if (a) { a.hiddenAt = Date.now(); store.save(); } cloud.sync(); } else settle();
 });
 addEventListener('pagehide', () => {
   const a = store.state.active;
   if (a && !a.hiddenAt) { a.hiddenAt = Date.now(); store.save(); }
 });
+addEventListener('online', () => cloud.sync());
 addEventListener('storage', (e) => { if (e.key === STORE_KEY) { store.reload(); render(); } });
 
 /* ---------- partida ---------- */
 
+bookHooks.commit = commit;
+accountHooks.changed = () => refresh();
+cloud.baseline();
+// Chegaram dados de outro aparelho.
+cloud.onAdopt = () => {
+  if (store.state.onboarded) document.querySelector('dialog.welcome')?.close();
+  turn();
+};
+cloud.onStatus = () => {
+  const el = $('[data-sync]');
+  if (el) el.textContent = statusText();
+};
+
 mountArt();
 $('#logo').innerHTML = `${ico('leaf', 38)}<span>Folhear</span>`;
 setupPwa();
-settle();
+settle().then(() => { if (!store.state.onboarded) welcome(); });
 setInterval(tick, 250);
-if (!store.state.onboarded) welcome();
