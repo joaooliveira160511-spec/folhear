@@ -142,39 +142,3 @@ export const BOOK_COLORS = [
   { id: 'lilas', c: ['#6243A8', '#8A66D6', '#B294F0'] },
   { id: 'tijolo', c: ['#9C3416', '#D2562A', '#FF9F5E'] },
 ];
-
-// Capas exibidas direto do Open Library (nenhuma imagem é copiada para o app).
-export const coverUrl = (id, size = 'M') => `https://covers.openlibrary.org/b/id/${id}-${size}.jpg?default=false`;
-
-export const SHELVES = [['selecao', 'Seleção'], ['poder', 'Persuasão'], ['saber', 'Saber'], ['financas', 'Finanças'], ['habitos', 'Mente']];
-
-export const LIBRARY = [
-  { shelf: 'selecao', src: 'ideias', title: 'Ideias para adiar o fim do mundo', author: 'Ailton Krenak', pages: 104, cover: coverUrl(15283162) },
-  { shelf: 'selecao', src: 'infinito', title: 'O poder do infinito', author: 'Steven Strogatz', pages: 400, cover: coverUrl(8796821) },
-  { shelf: 'selecao', src: 'armas', title: 'As armas da persuasão', author: 'Robert Cialdini', pages: 304, cover: coverUrl(14653926) },
-  { shelf: 'selecao', src: 'fbi', title: 'Manual de persuasão do FBI', author: 'Jack Schafer', pages: 272, cover: coverUrl(13067729) },
-  { shelf: 'selecao', src: 'principe', title: 'O príncipe', author: 'Maquiavel', pages: 160, cover: coverUrl(15142439) },
-  { shelf: 'selecao', src: 'mundo', title: 'A história do mundo para quem tem pressa', author: 'Emma Marriott', pages: 200, cover: coverUrl(12561091) },
-  { shelf: 'selecao', src: 'universo', title: 'A história do universo para quem tem pressa', author: 'Colin Stuart', pages: 200, cover: coverUrl(13719944) },
-  { shelf: 'poder', src: 'voss', title: 'Negocie como se sua vida dependesse disso', author: 'Chris Voss', pages: 272, cover: coverUrl(8365942) },
-  { shelf: 'poder', src: 'corpo', title: 'O que todo corpo fala', author: 'Joe Navarro', pages: 288, cover: coverUrl(8734461) },
-  { shelf: 'poder', src: 'amigos', title: 'Como fazer amigos e influenciar pessoas', author: 'Dale Carnegie', pages: 256, cover: coverUrl(14830233) },
-  { shelf: 'poder', src: 'poder48', title: 'As 48 leis do poder', author: 'Robert Greene', pages: 464, cover: coverUrl(15277967) },
-  { shelf: 'poder', src: 'guerra', title: 'A arte da guerra', author: 'Sun Tzu', pages: 160, cover: coverUrl(15111161) },
-  { shelf: 'saber', src: 'sapiens', title: 'Sapiens', author: 'Yuval Noah Harari', pages: 472, cover: coverUrl(14540965) },
-  { shelf: 'saber', src: 'tempo', title: 'Uma breve história do tempo', author: 'Stephen Hawking', pages: 256, cover: coverUrl(15131920) },
-  { shelf: 'saber', src: 'astro', title: 'Astrofísica para apressados', author: 'Neil deGrasse Tyson', pages: 192, cover: coverUrl(13817606) },
-  { shelf: 'saber', src: 'cosmos', title: 'Cosmos', author: 'Carl Sagan', pages: 488, cover: coverUrl(10492586) },
-  { shelf: 'saber', src: 'util', title: 'A vida não é útil', author: 'Ailton Krenak', pages: 128, cover: coverUrl(10839723) },
-  { shelf: 'financas', src: 'psicofin', title: 'A psicologia financeira', author: 'Morgan Housel', pages: 304, cover: coverUrl(15273670) },
-  { shelf: 'financas', src: 'pairico', title: 'Pai rico, pai pobre', author: 'Robert Kiyosaki', pages: 336, cover: coverUrl(15258724) },
-  { shelf: 'financas', src: 'babilonia', title: 'O homem mais rico da Babilônia', author: 'George S. Clason', pages: 160, cover: coverUrl(12907574) },
-  { shelf: 'financas', src: 'milionaria', title: 'Os segredos da mente milionária', author: 'T. Harv Eker', pages: 176, cover: coverUrl(13876089) },
-  { shelf: 'financas', src: 'investidor', title: 'O investidor inteligente', author: 'Benjamin Graham', pages: 672, cover: coverUrl(15258389) },
-  { shelf: 'financas', src: 'milhao', title: 'Do mil ao milhão', author: 'Thiago Nigro', pages: 192, cover: coverUrl(9700842) },
-  { shelf: 'habitos', src: 'habitos', title: 'Hábitos atômicos', author: 'James Clear', pages: 320, cover: coverUrl(15087154) },
-  { shelf: 'habitos', src: 'habito', title: 'O poder do hábito', author: 'Charles Duhigg', pages: 408, cover: coverUrl(9698610) },
-  { shelf: 'habitos', src: 'rapido', title: 'Rápido e devagar', author: 'Daniel Kahneman', pages: 608, cover: coverUrl(15120821) },
-  { shelf: 'habitos', src: 'mindset', title: 'Mindset', author: 'Carol Dweck', pages: 312, cover: coverUrl(8571819) },
-  { shelf: 'habitos', src: 'essencial', title: 'Essencialismo', author: 'Greg McKeown', pages: 272, cover: coverUrl(10401970) },
-];

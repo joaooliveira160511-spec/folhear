@@ -1,6 +1,6 @@
 import { store, STORE_KEY } from './store.js';
 import { reconcile, startSession, finishSession, sessionState, pauseSession, resumeSession, strictBreak, streak, dayKey } from './engine.js';
-import { SPECIES, FLAMES, DAILY_GOALS, RULES, LIBRARY } from './catalog.js';
+import { SPECIES, FLAMES, DAILY_GOALS, RULES } from './catalog.js';
 import { clock, minutesLabel } from './dates.js';
 import { mountArt, ico, art } from './art/index.js';
 import { $, sheet, closeSheet, toast, coin, confirmSheet, leafRain, num } from './dom.js';
@@ -15,7 +15,7 @@ import { accountActions, authSheet, statusText, hooks as accountHooks } from './
 import { cloud } from './cloud.js';
 import { heroFlame, weekStrip } from './views/streak.js';
 import { sessionsIn } from './engine.js';
-import { setupPwa, keepAwake, notifyDone, warmCovers } from './pwa.js';
+import { setupPwa, keepAwake, notifyDone } from './pwa.js';
 
 const ROUTES = {
   ler: { name: 'Ler', art: 'nav-read', view: homeView, mount: mountHome },
@@ -310,6 +310,5 @@ function hideSplash() {
 
 const ready = settle();
 hideSplash();
-warmCovers(LIBRARY.map((b) => b.cover));
 ready.then(() => { if (!store.state.onboarded) welcome(); });
 setInterval(tick, 250);
