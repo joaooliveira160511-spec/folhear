@@ -7,31 +7,41 @@ const STATUS = { ok: 'Tudo salvo na sua conta', sync: 'Salvando...', offline: 'S
 export const statusText = () => STATUS[cloud.status];
 
 export function accountCard() {
-  if (!cloud.ready) return '';
   if (!cloud.email) {
-    return `<section class="panel account" aria-labelledby="h-acc"><h2 id="h-acc">Conta</h2>
-      <p class="hint">Entre com seu email para levar tudo para outro aparelho.</p>
-      <button class="btn green" data-act="login">Entrar ou criar conta</button></section>`;
+    return `<section class="panel account invite" aria-labelledby="h-acc">
+      <h2 id="h-acc">Cadastre seu email</h2>
+      <p class="hint">Sua ofensiva, floresta e livros salvos em qualquer aparelho.</p>
+      <button class="btn green" data-act="signup">Cadastrar email</button>
+      <button class="btn flat" data-act="login">Já tenho conta</button></section>`;
   }
-  return `<section class="panel account" aria-labelledby="h-acc"><h2 id="h-acc">Conta</h2>
+  return `<section class="panel account" aria-labelledby="h-acc"><h2 id="h-acc">Sua conta</h2>
     <b class="who">${esc(cloud.email)}</b>
     <p class="hint" data-sync aria-live="polite">${statusText()}</p>
     <div class="acc-btns"><button class="btn dark small" data-act="logout">Sair</button><button class="btn flat small" data-act="destroy-account">Excluir conta</button></div>
   </section>`;
 }
 
-export function authSheet({ over = false } = {}) {
-  let create = false;
+// Enquanto o servidor de contas não é ligado, diz isso com clareza em vez de falhar.
+const notReady = () => sheet(`
+  <h2>Falta pouco</h2>
+  <p>O cadastro por email ainda não foi ligado. Enquanto isso, guarde uma cópia dos seus dados.</p>
+  <div class="sheet-btns">
+    <button class="btn green" data-act="export" data-close="">Salvar uma cópia</button>
+    <button class="btn flat" data-close="">Fechar</button>
+  </div>`, { label: 'Cadastro por email' });
+
+export function authSheet({ over = false, create = false } = {}) {
+  if (!cloud.ready) return notReady();
   return sheet(`
-    <h2 data-title>Entrar</h2>
+    <h2 data-title>${create ? 'Criar conta' : 'Entrar'}</h2>
     <form class="form">
       <label>Email<input name="email" type="email" required autocomplete="email" inputmode="email"></label>
-      <label>Senha<input name="password" type="password" required minlength="6" autocomplete="current-password"></label>
+      <label>Senha<input name="password" type="password" required minlength="6" autocomplete="${create ? 'new-password' : 'current-password'}"></label>
       <p class="form-error" role="alert" hidden></p>
-      <button class="btn green" data-go>Entrar</button>
+      <button class="btn green" data-go>${create ? 'Criar conta' : 'Entrar'}</button>
     </form>
     <div class="sheet-btns">
-      <button class="btn flat" data-switch>Criar uma conta</button>
+      <button class="btn flat" data-switch>${create ? 'Já tenho conta' : 'Criar uma conta'}</button>
       <button class="btn flat" data-forgot>Esqueci a senha</button>
     </div>`,
   {
@@ -77,6 +87,7 @@ export const hooks = { changed: () => {} };
 
 export const accountActions = {
   login: () => { authSheet(); return false; },
+  signup: () => { authSheet({ create: true }); return false; },
   logout: () => {
     confirmSheet({ title: 'Sair da conta?', text: 'Os dados continuam neste aparelho, só param de sincronizar.', yes: 'Sair' })
       .then((ok) => { if (ok) { cloud.signOut(); hooks.changed(); } });

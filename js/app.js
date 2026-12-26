@@ -1,6 +1,6 @@
 import { store, STORE_KEY } from './store.js';
 import { reconcile, startSession, finishSession, sessionState, pauseSession, resumeSession, strictBreak, streak, dayKey } from './engine.js';
-import { SPECIES, FLAMES, DAILY_GOALS, RULES } from './catalog.js';
+import { SPECIES, FLAMES, DAILY_GOALS, RULES, LIBRARY } from './catalog.js';
 import { clock, minutesLabel } from './dates.js';
 import { mountArt, ico, art } from './art/index.js';
 import { $, sheet, closeSheet, toast, coin, confirmSheet, leafRain, num } from './dom.js';
@@ -15,7 +15,7 @@ import { accountActions, authSheet, statusText, hooks as accountHooks } from './
 import { cloud } from './cloud.js';
 import { heroFlame, weekStrip } from './views/streak.js';
 import { sessionsIn } from './engine.js';
-import { setupPwa, keepAwake, notifyDone } from './pwa.js';
+import { setupPwa, keepAwake, notifyDone, warmCovers } from './pwa.js';
 
 const ROUTES = {
   ler: { name: 'Ler', art: 'nav-read', view: homeView, mount: mountHome },
@@ -45,6 +45,8 @@ function rail(s) {
     <section class="panel"><div class="head"><h2>Floresta de hoje</h2><a class="more" href="#floresta">Abrir</a></div>${plot(list, 'dia' + k, { min: 4, label: `${list.length} árvores hoje` })}</section>`;
 }
 
+let lastRoute = '';
+
 function render() {
   const s = store.state, r = route(), view = $('#view');
   const focus = document.activeElement?.closest?.('#view [data-act]')?.dataset;
@@ -52,6 +54,8 @@ function render() {
   document.body.dataset.route = r;
   FLAMES.find((f) => f.id === s.profile.flame)?.c.forEach((c, i) => document.documentElement.style.setProperty(`--f${i + 1}`, c));
   chrome(s, r);
+  document.body.style.minHeight = r === lastRoute && !s.active ? `${scrollY + innerHeight}px` : '';
+  lastRoute = r;
   view.innerHTML = ROUTES[r].view(s);
   $('#rail').innerHTML = r === 'ler' && !s.active ? rail(s) : '';
   ROUTES[r].mount?.(view);
@@ -181,11 +185,14 @@ async function welcome() {
       <div class="goal-list">${DAILY_GOALS.map((g) => `<label class="goal-opt"><input class="sr" type="radio" name="goal" value="${g.min}" ${g.min === 45 ? 'checked' : ''}><b>${g.min} min</b><span>${g.name}</span></label>`).join('')}</div>
       <label>Seu nome<input name="name" maxlength="24" autocomplete="nickname"></label>
       <button class="btn green">Começar</button>
-      ${cloud.ready ? '<button type="button" class="btn flat" data-have-account>Já tenho conta</button>' : ''}
+      ${cloud.ready ? '<button type="button" class="btn dark" data-signup>Cadastrar email</button><button type="button" class="btn flat" data-have-account>Já tenho conta</button>' : ''}
     </form>`, {
     label: 'Boas-vindas',
     cls: 'welcome',
-    onOpen: (d) => $('[data-have-account]', d)?.addEventListener('click', () => authSheet({ over: true })),
+    onOpen: (d) => {
+      $('[data-signup]', d)?.addEventListener('click', () => authSheet({ over: true, create: true }));
+      $('[data-have-account]', d)?.addEventListener('click', () => authSheet({ over: true }));
+    },
   });
   if (!store.state.onboarded) { store.state.onboarded = true; commit(); }
 }
@@ -289,5 +296,20 @@ cloud.onStatus = () => {
 mountArt();
 $('#logo').innerHTML = `<img src="icons/icon.svg?v=2" alt="" width="34" height="34"><span>Folhear</span>`;
 setupPwa();
-settle().then(() => { if (!store.state.onboarded) welcome(); });
+// A abertura verde sai quando a tela já está desenhada e as letras chegaram.
+function hideSplash() {
+  const splash = $('#splash');
+  if (!splash) return;
+  const wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  Promise.all([wait(450), Promise.race([document.fonts.ready, wait(1500)])]).then(() => {
+    splash.classList.add('out');
+    document.querySelector('meta[name="theme-color"]').content = '#1E201B';
+    setTimeout(() => splash.remove(), 400);
+  });
+}
+
+const ready = settle();
+hideSplash();
+warmCovers(LIBRARY.map((b) => b.cover));
+ready.then(() => { if (!store.state.onboarded) welcome(); });
 setInterval(tick, 250);

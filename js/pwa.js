@@ -39,3 +39,15 @@ export async function notifyDone(title, body) {
     if (reg) await reg.showNotification(title, opt); else new Notification(title, opt);
   } catch { /* sem aviso, o resultado aparece ao voltar */ }
 }
+
+// Guarda as capas da livraria em segundo plano, para elas abrirem na hora.
+export function warmCovers(urls) {
+  if (!('caches' in window) || navigator.connection?.saveData) return;
+  const run = async () => {
+    const cache = await caches.open('folhear-capas');
+    for (let i = 0; i < urls.length; i += 6) {
+      await Promise.all(urls.slice(i, i + 6).map(async (u) => { if (!(await cache.match(u))) await cache.add(u).catch(() => {}); }));
+    }
+  };
+  setTimeout(run, 2500);
+}

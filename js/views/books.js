@@ -1,6 +1,6 @@
 // Estante, capas e a livraria de onde se escolhe o que ler.
 import { store } from '../store.js';
-import { addBook, setPage, finishBook, removeBook, dayKey } from '../engine.js';
+import { addBook, setPage, finishBook, removeBook, dayKey, safeCover } from '../engine.js';
 import { BOOK_COLORS, LIBRARY, SHELVES, coverUrl } from '../catalog.js';
 import { longDay } from '../dates.js';
 import { ico } from '../art/index.js';
@@ -9,12 +9,17 @@ import { pickFile, cropImage } from '../photo.js';
 
 const bookVars = (id) => (BOOK_COLORS.find((c) => c.id === id) || BOOK_COLORS[0]).c.map((c, i) => `--b${i + 1}:${c}`).join(';');
 
-// O livro desenhado fica por baixo: aparece enquanto a capa carrega ou se ela faltar.
+// Com capa, aparece a capa direto. O livro desenhado só entra quando não há imagem (ou ela falha).
 export function coverView(b, width) {
   const src = store.state.photos[b.id] || b.cover;
-  return `<span class="cover-box" style="--w:${width}px;${bookVars(b.color)}">${ico('book', width)}${src ? `<img src="${esc(src)}" crossorigin="anonymous" alt="" loading="lazy" decoding="async">` : ''}</span>`;
+  const img = src ? `<img src="${esc(src)}" ${src.startsWith('http') ? 'crossorigin="anonymous"' : ''} alt="" decoding="sync">` : '';
+  return `<span class="cover-box ${src ? 'has' : ''}" style="--w:${width}px;${bookVars(b.color)}">${ico('book', width)}${img}</span>`;
 }
-document.addEventListener('error', (e) => { if (e.target.matches?.('.cover-box img')) e.target.remove(); }, true);
+document.addEventListener('error', (e) => {
+  if (!e.target.matches?.('.cover-box img')) return;
+  e.target.parentNode.classList.remove('has');
+  e.target.remove();
+}, true);
 
 /* ---------- estante no perfil ---------- */
 
@@ -37,21 +42,39 @@ const plain = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerC
 
 const JUNK = /^(resumo|resumen|summary|analise|analysis|workbook|libro de trabajo)\b/;
 
-async function searchOnline(q, signal) {
+// Apple Books traz as capas oficiais das editoras, em português e em boa resolução.
+async function searchApple(q, signal) {
+  const params = new URLSearchParams({ term: q, country: 'br', media: 'ebook', limit: '24' });
+  const res = await fetch(`https://itunes.apple.com/search?${params}`, { signal });
+  if (!res.ok) throw new Error(res.status);
+  return (await res.json()).results.map((d) => ({
+    src: `ap-${d.trackId}`,
+    title: d.trackName,
+    author: d.artistName || '',
+    pages: 0,
+    cover: safeCover((d.artworkUrl100 || '').replace(/\/\d+x\d+bb\./, '/400x600bb.')),
+  }));
+}
+
+// Reserva para o que não está na Apple Books (livros só impressos, por exemplo).
+async function searchOpenLibrary(q, signal) {
   const params = new URLSearchParams({ q, lang: 'pt', limit: '18', fields: 'key,title,author_name,cover_i,number_of_pages_median,editions,editions.title,editions.cover_i,editions.language' });
   const res = await fetch(`https://openlibrary.org/search.json?${params}`, { signal });
   if (!res.ok) throw new Error(res.status);
-  const seen = new Set();
   return (await res.json()).docs.map((d) => {
-    // Quando existe edição em português, valem o título e a capa dela.
     const edition = d.editions?.docs?.[0], pt = edition?.language?.includes('por') ? edition : null;
-    const cover = pt?.cover_i || d.cover_i;
-    return { rank: (cover ? 2 : 0) + (pt ? 1 : 0), src: d.key, title: pt?.title || d.title, author: d.author_name?.[0] || '', pages: d.number_of_pages_median || 0, cover: cover ? coverUrl(cover) : '' };
-  })
-    // Resumos e apostilas só aparecem para quem procura por eles.
-    .filter((x) => JUNK.test(plain(q)) || !JUNK.test(plain(x.title)))
-    .filter((x) => !seen.has(plain(x.title)) && seen.add(plain(x.title)))
-    .sort((a, b) => b.rank - a.rank); // com capa primeiro, e português antes dos outros
+    // Só a capa da edição em português: capa de outra língua não é a do livro que a pessoa tem.
+    return { src: d.key, title: pt?.title || d.title, author: d.author_name?.[0] || '', pages: d.number_of_pages_median || 0, cover: pt?.cover_i ? coverUrl(pt.cover_i, 'L') : '' };
+  });
+}
+
+async function searchOnline(q, signal) {
+  const seen = new Set();
+  const clean = (list) => list.filter((x) => (JUNK.test(plain(q)) || !JUNK.test(plain(x.title))) && !seen.has(plain(x.title)) && seen.add(plain(x.title)));
+  let found = [];
+  try { found = clean(await searchApple(q, signal)); } catch (e) { if (e.name === 'AbortError') throw e; }
+  if (found.length) return found;
+  return clean(await searchOpenLibrary(q, signal)).sort((a, b) => !!b.cover - !!a.cover);
 }
 
 export function library() {
@@ -70,7 +93,7 @@ export function library() {
     <div class="lib-foot">
       <button class="btn green" data-add disabled>Pôr na estante</button>
       <button class="btn flat" data-manual>Cadastrar à mão</button>
-      <small>Capas: Open Library</small>
+      <small>Capas: Apple Books e Open Library</small>
     </div>`,
   {
     label: 'Adicionar livros',
@@ -118,7 +141,7 @@ export function library() {
       input.addEventListener('input', () => { if (!input.value) search(); });
       d.addEventListener('click', (e) => {
         const s = e.target.closest('[data-shelf]'), p = e.target.closest('[data-pick]');
-        if (s) { shelf = s.dataset.shelf; input.value = ''; search(); }
+        if (s) { shelf = s.dataset.shelf; input.value = ''; search(); s.scrollIntoView({ inline: 'center', block: 'nearest' }); d.querySelector('[data-grid]').scrollIntoView({ block: 'nearest' }); }
         else if (p) {
           const x = shown.find((y) => y.src === p.dataset.pick);
           if (picked.has(x.src)) picked.delete(x.src); else picked.set(x.src, x);

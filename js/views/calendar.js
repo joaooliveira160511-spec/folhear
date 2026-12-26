@@ -13,7 +13,8 @@ export function calendarPanel(s) {
   const lit = states.filter((x) => x === 'done' || x === 'today-done').length;
   const sel = cal.day && monthOf(cal.day) === m ? cal.day : m === current ? today : null;
 
-  let detail = '';
+  // Sempre seis semanas e uma linha de detalhe: o calendário não muda de altura e serve de medida.
+  let detail = '<div class="cal-detail"><div><b>Toque em um dia</b><span>para ver a leitura</span></div></div>';
   if (sel) {
     const min = (s.days[sel]?.s || 0) / 60, trees = sessionsIn(s, [sel, sel]).filter((x) => x.ok).length;
     const st = dayStatus(s, sel);
@@ -38,6 +39,7 @@ export function calendarPanel(s) {
         return `<button class="cell ${st} ${dark ? 'alt' : ''} ${k === sel ? 'sel' : ''}" data-act="cal-day" data-id="${k}" ${inert ? 'disabled' : ''} aria-label="${longDay(k)}${DAY_TEXT[st] ? ', ' + DAY_TEXT[st] : ''}">
           ${DAY_ART[st] ? ico(DAY_ART[st], 30) : ''}<span>${i + 1}</span></button>`;
       }).join('')}
+      ${'<b class="cell pad" aria-hidden="true"></b>'.repeat(42 - lead - days.length)}
     </div>
     ${detail}
   </div>`;

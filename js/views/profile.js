@@ -67,6 +67,7 @@ export function profileView(s) {
     <div class="rank"><b>${r.name}</b>${bar(r.progress, '', 'Próxima patente')}<span>${r.next ? `${r.next.name} com ${num(r.next.hours)} h` : 'Patente máxima'}</span></div>
     <button class="btn dark" data-act="dress">Personalizar</button>
   </section>
+  ${accountCard()}
   <section class="stats4" aria-label="Números">
     <div>${ico('hourglass', 40)}<b>${num(Math.floor(r.hours))}</b><span>horas</span></div>
     <div>${ico('carvalho', 44)}<b>${num(st.trees)}</b><span>árvores</span></div>
@@ -83,7 +84,6 @@ export function profileView(s) {
     <div class="goals5" role="group" aria-label="Meta diária">${DAILY_GOALS.map((g) => `<button data-act="goal" data-id="${g.min}" aria-pressed="${g.min === goal}"><b>${g.min}</b><span>${g.name}</span></button>`).join('')}</div>
     ${s.nextGoal ? `<p class="hint">A partir de amanhã: ${s.nextGoal.min} min</p>` : ''}
   </section>
-  ${accountCard()}
   <section class="panel rows" aria-label="Ajustes">
     <button class="set" data-act="install">${ico('phone', 36)}<span class="grow">Instalar no celular</span>${ico('g-right', 18)}</button>
     <button class="set" data-act="notify" role="switch" aria-checked="${s.prefs.notify}">${ico('hourglass', 36)}<span class="grow">Avisar quando o tempo acabar</span><i class="switch"></i></button>

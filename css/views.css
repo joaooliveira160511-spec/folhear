@@ -146,15 +146,21 @@
 .tile b { font: 700 .9375rem/1.15 var(--title); text-align: center; }
 .tile .coin b { font-size: 1rem; }
 .tile-art { display: grid; place-items: center; min-height: 70px; }
-.tile.species .tile-art { min-height: 88px; }
+.tile.k-species .tile-art { min-height: 88px; }
 .tile.locked .tile-art { opacity: .4; filter: saturate(.3); }
 .tile .use { color: var(--text); background: var(--lift); padding: 7px 14px; border-radius: 12px; }
 .tile .have { padding: 7px 0; }
 .lock { display: inline-flex; align-items: center; gap: 5px; color: var(--soft); padding: 7px 0; font-size: .875rem; }
 .ware:active, .tile:active { transform: translateY(4px); box-shadow: none; }
 .bn { display: block; border-radius: 14px; overflow: hidden; }
-.bn .ico { width: 100%; height: auto; max-width: 300px; }
+.bn > .ico { width: 100%; height: auto; max-width: 300px; }
 .tile .bn { width: 100%; }
+/* cenários: um por linha, com folga */
+.tiles.scenes { grid-template-columns: 1fr; gap: 18px; }
+.scenes .tile { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px 12px; padding: 12px 14px; }
+.scenes .tile-art { grid-column: 1 / -1; min-height: 0; }
+.scenes .tile-art .bn > .ico { max-width: none; display: block; }
+.scenes .tile b { justify-self: start; font-size: 1.0625rem; }
 @media (hover: hover) { .ware:hover, .tile:hover, .chip:hover, .stake:hover { filter: brightness(1.08); } }
 
 /* emblema e molduras */
@@ -331,7 +337,9 @@
 
 .cover-box { position: relative; display: block; flex: none; width: var(--w); height: calc(var(--w) * 1.5); }
 .cover-box > .ico { position: absolute; inset: 0; margin: auto; }
-.cover-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--w) * .08); box-shadow: 0 3px 0 var(--edge); }
+.cover-box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: calc(var(--w) * .08); }
+.cover-box.has { border-radius: calc(var(--w) * .08); background: var(--lift); box-shadow: 0 3px 0 var(--edge); }
+.cover-box.has > .ico { display: none; }
 .chip .cover-box { margin: 0 0 -2px; }
 
 /* ---------- livraria ---------- */
@@ -341,8 +349,9 @@
 .search { display: flex; gap: 8px; width: 100%; }
 .search input { flex: 1; min-width: 0; min-height: 46px; padding: 0 16px; border: 2px solid var(--line); border-radius: 16px; background: var(--bg); font-size: 1rem; }
 .search input:focus { border-color: var(--green); outline: none; }
-.shelves { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; flex: none; }
-.shelves button { min-height: 38px; padding: 0 14px; border-radius: 13px; background: var(--raise); font: 700 .9375rem/1 var(--title); color: var(--soft); }
+.shelves { display: flex; gap: 6px; width: 100%; flex: none; overflow-x: auto; scrollbar-width: none; padding-right: 36px; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+@media (min-width: 700px) { .shelves { flex-wrap: wrap; justify-content: center; padding-right: 0; -webkit-mask-image: none; mask-image: none; } }
+.shelves button { flex: none; min-height: 38px; padding: 0 14px; border-radius: 13px; background: var(--raise); font: 700 .9375rem/1 var(--title); color: var(--soft); }
 .shelves [aria-pressed="true"] { background: var(--green); color: var(--green-ink); }
 [data-status]:empty { display: none; }
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); align-content: start; gap: 8px; width: 100%; flex: 1; }
@@ -378,8 +387,16 @@
 
 .account { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
 .account h2 { margin-bottom: 0; }
+.account.invite { border: 3px solid var(--green); }
 .account .hint { text-align: left; }
 .who { overflow-wrap: anywhere; }
 .acc-btns { display: flex; justify-content: space-between; align-items: center; }
 .form-error { color: var(--gold); text-align: center; margin: 0 auto; }
 .form .duo { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+
+/* ---------- altura das abas ---------- */
+
+.tabpanel { display: grid; grid-template-columns: minmax(0, 1fr); }
+.tabpanel > * { grid-area: 1 / 1; min-width: 0; }
+.tab-size { visibility: hidden; pointer-events: none; }
+.cell.pad { visibility: hidden; }

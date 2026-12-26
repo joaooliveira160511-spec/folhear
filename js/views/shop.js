@@ -46,7 +46,7 @@ const inUse = (s, g) => (g.slot === 'species' ? s.prefs.species : s.profile[g.sl
 function tile(s, x) {
   const g = good(x.id), own = s.owned.includes(x.id), locked = !own && x.hours && totalHours(s) < x.hours;
   const foot = inUse(s, g) ? '<span class="have">Em uso</span>' : own ? '<span class="use">Usar</span>' : locked ? `<span class="lock">${ico('g-lock', 15)}${x.hours} h lidas</span>` : price(s, x);
-  return `<button class="tile ${g.slot} ${own ? 'own' : ''} ${locked ? 'locked' : ''}" data-act="${own ? 'equip' : 'buy'}" data-id="${x.id}">
+  return `<button class="tile k-${g.slot} ${own ? 'own' : ''} ${locked ? 'locked' : ''}" data-act="${own ? 'equip' : 'buy'}" data-id="${x.id}">
     <span class="tile-art">${preview(x.id, g.slot === 'species' ? 88 : 64)}</span><b>${x.name}</b>${foot}</button>`;
 }
 
@@ -59,7 +59,7 @@ const drawShelf = {
   diamantes: (s) => `<div class="tiles packs">${PACKS.map((p) => `
     <button class="tile pack" data-act="buy" data-id="${p.id}"><span class="tile-art">${ico(p.art, 84)}</span><b>${p.diamonds} diamantes</b>${price(s, { ...p, coin: 'leaves' })}</button>`).join('')}</div>`,
   sementes: (s) => `<div class="tiles">${SPECIES.map((x) => tile(s, x)).join('')}</div>`,
-  perfil: (s) => group(s, 'Cor da chama', FLAMES) + group(s, 'Emblema', AVATARS, '', photoTile(s)) + group(s, 'Moldura', FRAMES) + group(s, 'Cenário', BANNERS, 'wide'),
+  perfil: (s) => group(s, 'Cor da chama', FLAMES) + group(s, 'Emblema', AVATARS, '', photoTile(s)) + group(s, 'Moldura', FRAMES) + group(s, 'Cenário', BANNERS, 'scenes'),
 };
 
 export function shopPanel(s) {

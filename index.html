@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Folhear</title>
   <meta name="description" content="Cronômetro de leitura com ofensiva, floresta e metas difíceis.">
-  <meta name="theme-color" content="#1E201B">
+  <meta name="theme-color" content="#7DBB3C">
+  <style>
+    #splash { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: #7DBB3C; transition: opacity .35s; }
+    #splash svg { width: min(56vw, 240px); height: auto; }
+    #splash.out { opacity: 0; pointer-events: none; }
+  </style>
   <meta name="color-scheme" content="dark">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg?v=2" type="image/svg+xml">
@@ -15,11 +20,12 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&family=Nunito:wght@600..900&display=swap">
+  <link rel="stylesheet" crossorigin media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500..700&family=Nunito:wght@600..900&display=swap">
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/views.css">
 </head>
 <body>
+  <div id="splash" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><g transform="translate(256 256) scale(1) translate(-256 -262)"><g transform="translate(0 14)"><path d="M256 326V214" stroke="#4F8A22" stroke-width="30" stroke-linecap="round"/><path d="M250 246C190 252 140 218 134 154C200 146 250 180 250 246Z" fill="#4F8A22" stroke="#4F8A22" stroke-width="22" stroke-linejoin="round"/><path d="M262 220C262 152 308 104 380 104C384 174 334 222 262 220Z" fill="#4F8A22" stroke="#4F8A22" stroke-width="22" stroke-linejoin="round"/></g><g transform="translate(0 18)"><path d="M108 312C164 294 220 304 256 336C292 304 348 294 404 312V376C348 362 294 370 256 402C218 370 164 362 108 376Z" fill="#4F8A22" stroke="#4F8A22" stroke-width="22" stroke-linejoin="round"/></g><path d="M108 312C164 294 220 304 256 336C292 304 348 294 404 312V376C348 362 294 370 256 402C218 370 164 362 108 376Z" fill="#FFFDF2" stroke="#FFFDF2" stroke-width="22" stroke-linejoin="round"/><path d="M256 326V214" stroke="#FFFDF2" stroke-width="30" stroke-linecap="round"/><path d="M250 246C190 252 140 218 134 154C200 146 250 180 250 246Z" fill="#FFFDF2" stroke="#FFFDF2" stroke-width="22" stroke-linejoin="round"/><path d="M262 220C262 152 308 104 380 104C384 174 334 222 262 220Z" fill="#FFFDF2" stroke="#FFFDF2" stroke-width="22" stroke-linejoin="round"/></g></svg></div>
   <a class="skip" href="#view">Pular para o conteúdo</a>
   <header id="top">
     <a id="logo" href="#ler" aria-label="Folhear"></a>

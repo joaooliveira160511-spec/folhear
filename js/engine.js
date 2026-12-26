@@ -1,6 +1,6 @@
 // Regras do Folhear. Funções que recebem o estado e o horário, sem tocar na tela.
 import { dayKey, addDays, diffDays, nextMidnight, weekStart, weekDays, monthOf, monthDays, monthLength, fromKey } from './dates.js';
-import { RULES, SPECIES, PACKS, ITEMS, FLAMES, AVATARS, FRAMES, BANNERS, STREAK_STAGES, JOURNEYS, PACTS, RANKS } from './catalog.js';
+import { RULES, SPECIES, PACKS, ITEMS, FLAMES, AVATARS, FRAMES, BANNERS, STREAK_STAGES, JOURNEYS, PACTS, RANKS, LIBRARY } from './catalog.js';
 
 export const VERSION = 1;
 
@@ -38,7 +38,7 @@ export function freshState(now = Date.now()) {
 
 // Só entram imagens geradas pelo próprio app e capas do catálogo aberto.
 const PHOTO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
-const COVER = /^https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg(\?default=false)?$/;
+const COVER = /^(capas\/[\w-]+\.webp(\?v=\d+)?|https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg(\?default=false)?|https:\/\/is\d-ssl\.mzstatic\.com\/image\/thumb\/[\w\/.%-]+\/\d+x\d+bb\.(jpg|png|webp))$/;
 export const safeCover = (url) => (COVER.test(url) ? url : '');
 export const safePhotos = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k, v]) => /^[\w-]+$/.test(k) && PHOTO.test(v)));
 
@@ -50,7 +50,8 @@ export function hydrate(raw, now = Date.now()) {
   s.profile = { ...base.profile, ...raw.profile };
   s.prefs = { ...base.prefs, ...raw.prefs };
   s.owned = [...new Set([...base.owned, ...(Array.isArray(raw.owned) ? raw.owned : [])])];
-  s.books = (Array.isArray(raw.books) ? raw.books : []).map((b) => ({ ...b, cover: safeCover(b.cover) }));
+  // Livro que veio da livraria passa a usar a capa guardada no próprio app.
+  s.books = (Array.isArray(raw.books) ? raw.books : []).map((b) => ({ ...b, cover: LIBRARY.find((x) => x.src === b.src)?.cover || safeCover(b.cover) }));
   s.photos = safePhotos(raw.photos);
   s.removed = Array.isArray(raw.removed) ? raw.removed : [];
   for (const n of ['leaves', 'diamonds', 'freezes', 'boost', 'bestStreak']) s[n] = Math.max(0, Math.floor(Number(s[n]) || 0));

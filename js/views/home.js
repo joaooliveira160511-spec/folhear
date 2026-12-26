@@ -111,7 +111,10 @@ export function homeView(s) {
       <div class="tabs" role="tablist">
         ${TABS.map((t) => `<button role="tab" id="tab-${t.id}" aria-controls="tabpanel" aria-selected="${t.id === tab.id}" data-act="tab" data-id="${t.id}">${ico(t.art, 28)}<span>${t.name}</span></button>`).join('')}
       </div>
-      <div class="tabpanel" role="tabpanel" id="tabpanel" aria-labelledby="tab-${tab.id}">${tab.draw(s)}</div>
+      <div class="tabpanel" role="tabpanel" id="tabpanel" aria-labelledby="tab-${tab.id}">
+        <div>${tab.draw(s)}</div>
+        ${tab.id === 'calendario' ? '' : `<div class="tab-size" aria-hidden="true" inert>${calendarPanel(s)}</div>`}
+      </div>
     </section>`;
 }
 

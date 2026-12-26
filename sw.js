@@ -1,5 +1,5 @@
 // Funciona sem internet: tenta a rede primeiro e cai para o que foi guardado.
-const CACHE = 'folhear-3';
+const CACHE = 'folhear-4';
 const FONTS = 'folhear-fontes';
 const COVERS = 'folhear-capas';
 const SHELL = [
@@ -46,9 +46,11 @@ async function cacheFirst(req, name) {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (url.origin === location.origin) e.respondWith(networkFirst(e.request));
+  // Capa não muda: sai direto do que já está guardado, sem esperar a rede.
+  if (url.origin === location.origin && url.pathname.includes('/capas/')) e.respondWith(cacheFirst(e.request, COVERS));
+  else if (url.origin === location.origin) e.respondWith(networkFirst(e.request));
   else if (/^fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) e.respondWith(cacheFirst(e.request, FONTS));
-  else if (url.hostname === 'covers.openlibrary.org') e.respondWith(cacheFirst(e.request, COVERS));
+  else if (url.hostname === 'covers.openlibrary.org' || url.hostname.endsWith('.mzstatic.com')) e.respondWith(cacheFirst(e.request, COVERS));
 });
 
 self.addEventListener('notificationclick', (e) => {
