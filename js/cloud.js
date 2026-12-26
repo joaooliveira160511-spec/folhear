@@ -24,17 +24,18 @@ const print = (s) => { const { savedAt, lastSeen, ...rest } = payload(s); return
 const persist = () => { if (acc) localStorage.setItem(KEY, JSON.stringify(acc)); else localStorage.removeItem(KEY); };
 const fail = (code) => Object.assign(new Error(code), { code });
 
-async function post(url, body, form = false) {
+async function post(url, body, form = false, headers = {}) {
   const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' },
+    headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json', ...headers },
     body: form ? new URLSearchParams(body) : JSON.stringify(body),
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw fail(String(json.error?.message || res.status).split(' ')[0]);
   return json;
 }
-const identity = (method, body) => post(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${FIREBASE.apiKey}`, body);
+// O idioma vale para os emails que o Firebase manda (trocar a senha).
+const identity = (method, body) => post(`https://identitytoolkit.googleapis.com/v1/accounts:${method}?key=${FIREBASE.apiKey}`, body, false, { 'X-Firebase-Locale': 'pt-BR' });
 
 async function token() {
   if (Date.now() < acc.exp) return acc.idToken;
