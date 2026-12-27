@@ -2,7 +2,7 @@
 # Testa no emulador: o widget e, depois, o APK que vai ser publicado.
 set -euo pipefail
 cd "$(dirname "$0")"
-gradle connectedDebugAndroidTest --no-daemon -q
+gradle connectedDebugAndroidTest --no-daemon --console=plain
 adb install -r "$1"
 adb logcat -c
 adb shell am start -W -n br.folhear.app/.MainActivity
