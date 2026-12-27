@@ -16,6 +16,8 @@ import { cloud } from './cloud.js';
 import { heroFlame, weekStrip } from './views/streak.js';
 import { sessionsIn } from './engine.js';
 import { setupPwa, keepAwake, notifyDone } from './pwa.js';
+import { shelfView, mountShelf, shelfActions } from './views/shelf.js';
+import { syncWidget } from './widget.js';
 import * as alarm from './alarm.js';
 
 const ROUTES = {
@@ -23,6 +25,7 @@ const ROUTES = {
   floresta: { name: 'Floresta', art: 'nav-forest', view: forestView },
   metas: { name: 'Metas', art: 'nav-goals', view: goalsView },
   perfil: { name: 'Perfil', art: 'nav-profile', view: profileView, mount: mountProfile },
+  estante: { name: 'Estante', view: shelfView, mount: mountShelf, under: 'perfil' },
 };
 const route = () => (store.state.active ? 'ler' : ROUTES[location.hash.slice(1)] ? location.hash.slice(1) : 'ler');
 let today = dayKey();
@@ -35,8 +38,8 @@ function chrome(s, r) {
     <button class="stat" data-act="open-tab" data-id="ofensiva" aria-label="Ofensiva: ${streak(s)} dias">${ico(lit ? 'flame' : streak(s) ? 'mini-today' : 'mini-out', 28)}<b>${streak(s)}</b></button>
     <button class="stat" data-act="open-shop" data-id="itens" aria-label="${s.leaves} folhas">${ico('leaf', 26)}<b>${num(s.leaves)}</b></button>
     <button class="stat" data-act="open-shop" data-id="diamantes" aria-label="${s.diamonds} diamantes">${ico('diamond', 26)}<b>${num(s.diamonds)}</b></button>`;
-  $('#nav').innerHTML = Object.entries(ROUTES).map(([id, x]) =>
-    `<a href="#${id}" ${id === r ? 'aria-current="page"' : ''}>${ico(x.art, 34)}<span>${x.name}</span></a>`).join('');
+  $('#nav').innerHTML = Object.entries(ROUTES).filter(([, x]) => !x.under).map(([id, x]) =>
+    `<a href="#${id}" ${id === (ROUTES[r].under || r) ? 'aria-current="page"' : ''}>${ico(x.art, 34)}<span>${x.name}</span></a>`).join('');
 }
 
 function rail(s) {
@@ -79,6 +82,7 @@ function armAlarm() {
 
 function refresh() {
   aids();
+  if (window.FolhearNative) syncWidget(store.state);
   store.save();
   if (store.saveFailed) toast('Sem espaço para salvar neste aparelho', 'g-info');
   render();
@@ -236,7 +240,7 @@ const jump = (hash, sel) => {
 };
 
 const actions = {
-  ...homeActions, ...shopActions, ...calendarActions, ...goalsActions, ...forestActions, ...profileActions, ...bookActions, ...accountActions,
+  ...homeActions, ...shopActions, ...calendarActions, ...goalsActions, ...forestActions, ...profileActions, ...bookActions, ...shelfActions, ...accountActions,
   start: () => { start(); return false; },
   pause: (d, { state }) => { sessionState(state).paused ? resumeSession(state) : pauseSession(state); },
   'finish-free': (d, { state }) => {

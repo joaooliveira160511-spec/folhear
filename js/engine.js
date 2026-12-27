@@ -116,17 +116,30 @@ export function dayStatus(s, k, now = Date.now()) {
   return k < s.startDay ? 'before' : 'missed';
 }
 
+// Como o widget do celular deve estar hoje e nos próximos dias, caso o app não seja aberto.
+export function widgetDays(s, count = 14, now = Date.now()) {
+  const first = dayKey(now);
+  return Array.from({ length: count }, (_, i) => {
+    const day = addDays(first, i), at = fromKey(day).getTime();
+    const c = structuredClone({ ...s, photos: {}, active: null });
+    if (i) reconcile(c, at); // gasta bloqueios e perde a ofensiva como o app faria
+    return { day, streak: streak(c, at), done: c.days[day]?.st === 'done', week: weekDays(day).map((k) => dayStatus(c, k, at)) };
+  });
+}
+
 /* ---------- sessão ativa ---------- */
 
 export function startSession(s, { mode, minutes, species, book, strict }, now = Date.now()) {
   if (s.active) return s.active;
   const min = Math.min(RULES.maxMinutes, Math.max(RULES.minMinutes, minutes));
+  const reading = s.books.find((b) => b.id === book && !b.done);
+  if (reading) reading.status = 'lendo';
   s.active = {
     id: now.toString(36),
     mode,
     plan: mode === 'livre' ? RULES.maxMinutes * 60 : min * 60,
     species: s.owned.includes(species) ? species : 'carvalho',
-    book: s.books.some((b) => b.id === book && !b.done) ? book : null,
+    book: reading ? book : null,
     strict: !!strict,
     segs: [[now, null]],
     hiddenAt: null,
@@ -518,11 +531,31 @@ export function equip(s, id) {
 
 /* ---------- livros ---------- */
 
-export function addBook(s, { title, author = '', pages = 0, color = 'verde', cover = '', src = '' }, now = Date.now()) {
-  const b = { id: 'b' + now.toString(36) + Math.random().toString(36).slice(2, 6), cover: safeCover(cover), src, title: title.trim().slice(0, 80), author: author.trim().slice(0, 60), pages: Math.min(20000, Math.max(0, Math.floor(pages) || 0)), page: 0, color, added: now, done: null };
+// Em que parte da estante o livro está: 'lendo', 'ler' ou 'fim'.
+export function bookShelf(s, b) {
+  if (b.done) return 'fim';
+  if (b.status) return b.status === 'ler' ? 'ler' : 'lendo';
+  // livro de antes da estante em partes: se já foi aberto, está sendo lido
+  return b.page > 0 || s.prefs.book === b.id || s.sessions.some((x) => x.b === b.id) ? 'lendo' : 'ler';
+}
+
+export function moveBook(s, id, shelf, now = Date.now()) {
+  const b = s.books.find((x) => x.id === id);
+  if (!b) return false;
+  if (shelf === 'fim') return finishBook(s, id, now);
+  if (b.done) { b.done = null; b.page = 0; }
+  b.status = shelf === 'ler' ? 'ler' : 'lendo';
+  if (b.status === 'lendo') s.prefs.book = id;
+  else if (s.prefs.book === id) s.prefs.book = null;
+  return true;
+}
+
+export function addBook(s, { title, author = '', pages = 0, color = 'verde', cover = '', src = '', shelf = 'lendo' }, now = Date.now()) {
+  const b = { id: 'b' + now.toString(36) + Math.random().toString(36).slice(2, 6), cover: safeCover(cover), src, title: title.trim().slice(0, 80), author: author.trim().slice(0, 60), pages: Math.min(20000, Math.max(0, Math.floor(pages) || 0)), page: 0, color, added: now, done: null, status: shelf === 'ler' ? 'ler' : 'lendo' };
   if (!b.title) return null;
   s.books.push(b);
-  s.prefs.book = b.id;
+  if (shelf === 'fim') { b.done = now; b.page = b.pages; }
+  else if (shelf !== 'ler') s.prefs.book = b.id;
   return b;
 }
 
@@ -538,6 +571,7 @@ export function setPage(s, id, page, now = Date.now()) {
   if (!b) return null;
   b.page = Math.max(0, Math.floor(page) || 0);
   if (b.pages) b.page = Math.min(b.page, b.pages);
+  if (b.page > 0) b.status = 'lendo';
   if (b.pages && b.page >= b.pages) finishBook(s, id, now);
   return b;
 }

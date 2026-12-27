@@ -1,6 +1,6 @@
 // Estante, cadastro de livros e capas.
 import { store } from '../store.js';
-import { addBook, setPage, finishBook, removeBook, dayKey } from '../engine.js';
+import { addBook, setPage, finishBook, removeBook, moveBook, bookShelf, dayKey } from '../engine.js';
 import { BOOK_COLORS } from '../catalog.js';
 import { longDay } from '../dates.js';
 import { ico } from '../art/index.js';
@@ -21,19 +21,14 @@ document.addEventListener('error', (e) => {
   e.target.remove();
 }, true);
 
-/* ---------- estante no perfil ---------- */
+/* ---------- linha da estante ---------- */
 
-function shelfRow(b) {
-  const p = b.pages ? b.page / b.pages : 0;
+export function shelfRow(b) {
+  const p = b.pages ? b.page / b.pages : 0, queued = bookShelf(store.state, b) === 'ler';
   return `<button class="book-row ${b.done ? 'done' : ''}" data-act="book" data-id="${b.id}">
     ${coverView(b, 46)}
-    <span class="grow"><b>${esc(b.title)}</b>${b.author ? `<span>${esc(b.author)}</span>` : ''}${b.done ? '' : b.pages ? bar(p, '', b.title) : ''}</span>
-    <span class="pg">${b.done ? ico('g-check', 22) : b.pages ? `${Math.floor(p * 100)}%` : b.page ? `p. ${b.page}` : ''}</span></button>`;
-}
-
-export function shelfList(s) {
-  const all = [...s.books.filter((b) => !b.done), ...s.books.filter((b) => b.done).reverse()];
-  return `<div class="book-list">${all.map(shelfRow).join('') || `<div class="empty">${ico('book-open', 72)}<p>Nenhum livro por aqui ainda.</p></div>`}</div>`;
+    <span class="grow"><b>${esc(b.title)}</b>${b.author ? `<span>${esc(b.author)}</span>` : ''}${b.done ? '' : queued ? (b.pages ? `<span>${b.pages} páginas</span>` : '') : b.pages ? bar(p, '', b.title) : ''}</span>
+    <span class="pg">${b.done ? ico('g-check', 22) : queued ? '' : b.pages ? `${Math.floor(p * 100)}%` : b.page ? `p. ${b.page}` : ''}</span></button>`;
 }
 
 /* ---------- capa: foto do seu exemplar ou um livrinho ---------- */
@@ -77,6 +72,9 @@ export function bookForm() {
       <label>Nome do livro<input name="title" required maxlength="80" autocomplete="off"></label>
       <label>Autor<input name="author" maxlength="60" autocomplete="off"></label>
       <label>Páginas<input name="pages" type="number" inputmode="numeric" min="1" max="20000"></label>
+      <fieldset><legend>Onde ele fica?</legend>
+        <div class="pick3">${[['lendo', 'Lendo'], ['ler', 'A ler'], ['fim', 'Finalizado']].map(([v, t]) => `<label><input class="sr" type="radio" name="shelf" value="${v}" ${v === 'lendo' ? 'checked' : ''}><span>${t}</span></label>`).join('')}</div>
+      </fieldset>
       <button class="btn green">Pôr na estante</button>
     </form>`,
   {
@@ -86,7 +84,7 @@ export function bookForm() {
       $('form', d).addEventListener('submit', (e) => {
         e.preventDefault();
         const f = new FormData(e.target);
-        const b = addBook(store.state, { title: f.get('title'), author: f.get('author'), pages: Number(f.get('pages')), color: pick.color });
+        const b = addBook(store.state, { title: f.get('title'), author: f.get('author'), pages: Number(f.get('pages')), color: pick.color, shelf: f.get('shelf') });
         if (!b) return;
         if (pick.image) store.state.photos[b.id] = pick.image;
         d.close();
@@ -151,17 +149,26 @@ export const hooks = { commit: () => {} };
 
 export const bookActions = {
   'pick-book': (d, { state }) => { bookSheet(state); return false; },
-  'set-book': (d, { state }) => { state.prefs.book = d.id || null; closeSheet(); },
+  'set-book': (d, { state }) => {
+    if (d.id) moveBook(state, d.id, 'lendo');
+    else state.prefs.book = null;
+    closeSheet();
+  },
+  'move-book': (d, { state }) => { moveBook(state, d.id, d.to); closeSheet(); },
   'new-book': () => { closeSheet(); bookForm(); return false; },
   book: (d, { state }) => {
     const b = state.books.find((x) => x.id === d.id);
     if (!b) return false;
+    const where = bookShelf(state, b);
+    const move = (to, label, cls) => `<button class="btn ${cls}" data-act="move-book" data-id="${b.id}" data-to="${to}">${label}</button>`;
     sheet(`
       <div class="sheet-art">${coverView(b, 128)}</div>
       <h2>${esc(b.title)}</h2>
-      ${b.done ? `<p>Terminado em ${longDay(dayKey(b.done))}</p>` : pageStep(b, true)}
+      ${where === 'fim' ? `<p>Terminado em ${longDay(dayKey(b.done))}</p>` : where === 'ler' ? '<p>Na fila para ler.</p>' : pageStep(b, true)}
       <div class="sheet-btns">
-        ${b.done ? '' : `<button class="btn gold" data-act="finish-book" data-id="${b.id}">Terminei este livro</button>`}
+        ${where === 'ler' ? move('lendo', 'Começar a ler', 'green') : ''}
+        ${where === 'lendo' ? `<button class="btn gold" data-act="finish-book" data-id="${b.id}">Terminei este livro</button>${move('ler', 'Deixar para depois', 'flat')}` : ''}
+        ${where === 'fim' ? move('lendo', 'Voltar para Lendo', 'flat') : ''}
         <button class="btn dark" data-act="cover" data-id="${b.id}">${ico('g-camera', 20)}Trocar capa</button>
         <button class="btn flat" data-act="drop-book" data-id="${b.id}">Tirar da estante</button>
       </div>`, { label: b.title });

@@ -23,6 +23,7 @@ export async function install() {
 
 // Mantém a tela acesa: no foco total (o bloqueio secaria a árvore) e no timer com alarme.
 export async function keepAwake(on) {
+  if (window.FolhearNative) return window.FolhearNative.keepScreenOn(on);
   wanted = on;
   try {
     if (on && !lock && !asking && document.visibilityState === 'visible') {

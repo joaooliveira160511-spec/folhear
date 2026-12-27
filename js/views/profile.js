@@ -6,7 +6,7 @@ import { ico } from '../art/index.js';
 import { $, bar, esc, num, dec, sheet, closeSheet, toast, confirmSheet } from '../dom.js';
 import { avatarView } from './shop.js';
 import { install } from '../pwa.js';
-import { shelfList } from './books.js';
+import { shelfBar } from './shelf.js';
 import { accountCard } from './account.js';
 import { cloud } from '../cloud.js';
 import { pickFile, cropImage } from '../photo.js';
@@ -76,19 +76,16 @@ export function profileView(s) {
     <div>${ico('books', 42)}<b>${num(st.books)}</b><span>livros</span></div>
   </section>
   <section class="panel"><h2>Últimos 14 dias</h2>${chart(s)}</section>
-  <section class="panel" aria-labelledby="h-shelf">
-    <div class="head"><h2 id="h-shelf">Estante</h2><button class="btn green small" data-act="new-book">${ico('g-plus', 18)}Livro</button></div>
-    ${shelfList(s)}
-  </section>
+  ${shelfBar(s)}
   <section class="panel" aria-labelledby="h-goal">
     <h2 id="h-goal">Meta diária</h2>
     <div class="goals5" role="group" aria-label="Meta diária">${DAILY_GOALS.map((g) => `<button data-act="goal" data-id="${g.min}" aria-pressed="${g.min === goal}"><b>${g.min}</b><span>${g.name}</span></button>`).join('')}</div>
     ${s.nextGoal ? `<p class="hint">A partir de amanhã: ${s.nextGoal.min} min</p>` : ''}
   </section>
   <section class="panel rows" aria-label="Ajustes">
-    <button class="set" data-act="install">${ico('phone', 36)}<span class="grow">Instalar no celular</span>${ico('g-right', 18)}</button>
+    ${window.FolhearNative ? '' : `<button class="set" data-act="install">${ico('phone', 36)}<span class="grow">Instalar no celular</span>${ico('g-right', 18)}</button>`}
     <button class="set" data-act="alarm" role="switch" aria-checked="${s.prefs.alarm}">${ico('alarm', 36)}<span class="grow">Alarme no fim do tempo</span><i class="switch"></i></button>
-    <button class="set" data-act="notify" role="switch" aria-checked="${s.prefs.notify}">${ico('hourglass', 36)}<span class="grow">Notificação no fim</span><i class="switch"></i></button>
+    ${window.FolhearNative ? '' : `<button class="set" data-act="notify" role="switch" aria-checked="${s.prefs.notify}">${ico('hourglass', 36)}<span class="grow">Notificação no fim</span><i class="switch"></i></button>`}
     <button class="set" data-act="export">${ico('g-download', 24)}<span class="grow">Salvar uma cópia dos dados</span></button>
     <button class="set" data-act="import">${ico('g-upload', 24)}<span class="grow">Restaurar uma cópia</span></button>
     <button class="set danger" data-act="wipe">${ico('g-trash', 24)}<span class="grow">Apagar tudo</span></button>
@@ -132,6 +129,8 @@ export const profileActions = {
     commit();
   },
   export: (d, { state }) => {
+    // No app Android, quem grava o arquivo é o próprio aparelho.
+    if (window.FolhearNative) { window.FolhearNative.saveFile(`folhear-${dayKey()}.json`, JSON.stringify(state)); return false; }
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(state)], { type: 'application/json' }));
     a.download = `folhear-${dayKey()}.json`;
