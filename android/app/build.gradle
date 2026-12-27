@@ -1,0 +1,27 @@
+plugins { id 'com.android.application' }
+
+def build = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'br.folhear.app'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'br.folhear.app'
+        minSdk 26
+        targetSdk 34
+        versionCode build
+        versionName "1.0.$build"
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+    }
+    // instalação direta, fora da Play Store: assinatura padrão de desenvolvimento
+    buildTypes { release { signingConfig signingConfigs.debug } }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}

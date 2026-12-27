@@ -1,0 +1,8 @@
+<resources>
+    <style name="Folhear" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/green</item>
+        <item name="android:statusBarColor">@color/green</item>
+        <item name="android:navigationBarColor">@color/panel</item>
+        <item name="android:colorAccent">@color/green</item>
+    </style>
+</resources>
