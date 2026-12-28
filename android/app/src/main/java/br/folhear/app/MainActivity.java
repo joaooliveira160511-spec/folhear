@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -14,6 +15,8 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+
+import org.json.JSONException;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -120,8 +123,12 @@ public class MainActivity extends Activity {
 
     private class Bridge {
         @JavascriptInterface
-        public void widget(String json) {
-            StreakWidget.save(getApplicationContext(), json);
+        public void widgets(String json) {
+            try {
+                StreakWidget.save(getApplicationContext(), json);
+            } catch (JSONException | IOException e) {
+                Log.e("Folhear", "widgets não atualizados", e);
+            }
         }
 
         @JavascriptInterface

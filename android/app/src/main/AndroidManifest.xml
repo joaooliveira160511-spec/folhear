@@ -25,13 +25,90 @@
         <receiver
             android:name=".StreakWidget"
             android:exported="false"
-            android:label="@string/widget_label">
+            android:label="@string/widget_carvalho">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"
-                android:resource="@xml/widget_info" />
+                android:resource="@xml/widget_carvalho" />
+        </receiver>
+        <receiver
+            android:name=".StreakWidget$Cerejeira"
+            android:exported="false"
+            android:label="@string/widget_cerejeira">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_cerejeira" />
+        </receiver>
+        <receiver
+            android:name=".StreakWidget$Ipe"
+            android:exported="false"
+            android:label="@string/widget_ipe">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_ipe" />
+        </receiver>
+        <receiver
+            android:name=".StreakWidget$Jacaranda"
+            android:exported="false"
+            android:label="@string/widget_jacaranda">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_jacaranda" />
+        </receiver>
+        <receiver
+            android:name=".StreakWidget$Bordo"
+            android:exported="false"
+            android:label="@string/widget_bordo">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_bordo" />
+        </receiver>
+        <receiver
+            android:name=".StreakWidget$Chama"
+            android:exported="false"
+            android:label="@string/widget_chama">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_chama" />
+        </receiver>
+        <receiver
+            android:name=".StreakWidget$Meta"
+            android:exported="false"
+            android:label="@string/widget_meta">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_meta" />
+        </receiver>
+        <receiver
+            android:name=".StreakWidget$Faixa"
+            android:exported="false"
+            android:label="@string/widget_faixa">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_faixa" />
         </receiver>
     </application>
 </manifest>

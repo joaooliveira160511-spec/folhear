@@ -13,7 +13,7 @@ for i in $(seq 1 12); do
   grep -q "Começar" ui.xml && break
 done
 echo "--- textos na tela"; grep -oE '(text|content-desc)="[^"]+"' ui.xml | head -25 || true
-echo "--- widget registrado"; adb shell dumpsys appwidget | grep -m3 -i "br.folhear"
+echo "--- widget registrado"; adb shell dumpsys appwidget | grep -oE "br.folhear.app/[A-Za-z.$]*Widget[A-Za-z$]*" | sort -u
 if adb logcat -d | grep -E "FATAL EXCEPTION" -A20; then echo "O app quebrou"; exit 1; fi
 grep -q "Começar" ui.xml || { echo "O Folhear não carregou dentro do app"; exit 1; }
 echo "OK: o app abriu e carregou o Folhear"

@@ -1,6 +1,20 @@
 <resources>
     <string name="app_name">Folhear</string>
-    <string name="widget_label">Ofensiva do Folhear</string>
-    <string name="widget_description">Seus dias de ofensiva e a semana de leitura</string>
     <string name="widget_alt">Sua ofensiva no Folhear</string>
+    <string name="widget_carvalho">Ofensiva do Folhear</string>
+    <string name="widget_carvalho_text">Ofensiva, os sete dias e a meta</string>
+    <string name="widget_cerejeira">Cerejeira</string>
+    <string name="widget_cerejeira_text">Ofensiva e meta com uma cerejeira</string>
+    <string name="widget_ipe">Ipê-amarelo</string>
+    <string name="widget_ipe_text">Ofensiva e meta com um ipê</string>
+    <string name="widget_jacaranda">Jacarandá</string>
+    <string name="widget_jacaranda_text">O menor, com um jacarandá</string>
+    <string name="widget_bordo">Semana com bordo</string>
+    <string name="widget_bordo_text">Os sete dias numa faixa com árvore</string>
+    <string name="widget_chama">Chama</string>
+    <string name="widget_chama_text">Só a sua chama e os dias</string>
+    <string name="widget_meta">Anel da meta</string>
+    <string name="widget_meta_text">Quanto falta para a meta</string>
+    <string name="widget_faixa">Faixa da semana</string>
+    <string name="widget_faixa_text">Os sete dias numa faixa azul</string>
 </resources>
