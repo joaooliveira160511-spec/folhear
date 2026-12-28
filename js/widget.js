@@ -234,8 +234,8 @@ export const WIDGETS = {
 export async function drawWidget(id, d, colors, type = 'image/webp') {
   const { w, h, scale, r, draw, c, deco } = WIDGETS[id];
   const canvas = document.createElement('canvas');
-  canvas.width = w * scale;
-  canvas.height = h * scale;
+  canvas.width = Math.round(w * scale);
+  canvas.height = Math.round(h * scale);
   const g = canvas.getContext('2d');
   g.scale(scale, scale);
   g.textBaseline = 'alphabetic';

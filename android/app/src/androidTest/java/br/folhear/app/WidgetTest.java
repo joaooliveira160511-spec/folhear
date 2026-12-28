@@ -64,7 +64,13 @@ public class WidgetTest {
 
     @Test
     public void todosOsModelosAparecemNaLista() {
-        List<AppWidgetProviderInfo> list = AppWidgetManager.getInstance(c).getInstalledProvidersForPackage(c.getPackageName(), null);
+        // o Android leva alguns segundos para registrar os widgets de um app recém-instalado
+        List<AppWidgetProviderInfo> list;
+        long end = SystemClock.uptimeMillis() + 30_000;
+        do {
+            SystemClock.sleep(500);
+            list = AppWidgetManager.getInstance(c).getInstalledProvidersForPackage(c.getPackageName(), null);
+        } while (list.size() < StreakWidget.Model.values().length && SystemClock.uptimeMillis() < end);
         assertEquals(StreakWidget.Model.values().length, list.size());
         for (AppWidgetProviderInfo info : list) assertNotNull(info.provider.getClassName(), info.loadPreviewImage(c, 0));
     }
