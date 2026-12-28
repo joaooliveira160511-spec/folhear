@@ -23,10 +23,12 @@ const photoTile = (s) => {
 
 const price = (s, x) => `<span class="price ${s[x.coin || 'diamonds'] < x.price ? 'poor' : ''}">${coin(x.coin || 'diamonds', x.price, 18)}</span>`;
 
+const itemText = (s, it) => (s.mode === 'semanal' && it.weekText) || it.text;
+
 function itemRow(s, it, status) {
   return `<button class="ware" data-act="buy" data-id="${it.id}">
     ${ico(it.art, 64)}
-    <span class="ware-t"><b>${it.name}</b><span>${it.text}</span></span>
+    <span class="ware-t"><b>${it.name}</b><span>${itemText(s, it)}</span></span>
     ${status ? `<span class="have">${status}</span>` : price(s, it)}
   </button>`;
 }
@@ -86,7 +88,7 @@ async function buyFlow(id, { state, commit }) {
   const answer = await sheet(`
     <div class="sheet-art">${icon}</div>
     <h2>${esc(x.name)}</h2>
-    ${lack > 0 ? `<p>${lack === 1 ? 'Falta' : 'Faltam'} ${num(lack)} ${lack === 1 ? kind.slice(0, -1) : kind}.</p>` : item ? `<p>${item.text}</p>` : ''}
+    ${lack > 0 ? `<p>${lack === 1 ? 'Falta' : 'Faltam'} ${num(lack)} ${lack === 1 ? kind.slice(0, -1) : kind}.</p>` : item ? `<p>${itemText(state, item)}</p>` : ''}
     <div class="sheet-btns">
       ${lack > 0
         ? `<button class="btn green" data-close="${x.coin === 'leaves' ? 'read' : 'goals'}">${x.coin === 'leaves' ? 'Ler para ganhar' : 'Ver metas'}</button>`

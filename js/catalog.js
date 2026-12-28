@@ -8,7 +8,18 @@ export const DAILY_GOALS = [
   { min: 120, name: 'Absurdo' },
 ];
 
+export const MODES = [
+  { id: 'diario', name: 'Diário', art: 'flame', text: 'Cumpra a meta todo dia para a chama não apagar.' },
+  { id: 'semanal', name: 'Semanal', art: 'tab-calendar', text: 'Some as horas de domingo a domingo, nos dias que quiser.' },
+];
+
 export const RULES = {
+  weekMinHours: 2,
+  weekMaxHours: 40,
+  weekDayMin: 10,        // modo semanal: minutos que acendem o dia
+  weekHourLeaves: 20,    // prêmio da semana, por hora da meta
+  weekHourDiamonds: 1,
+  weekPayHours: 15,      // teto de horas que rendem prêmio
   minMinutes: 10,
   maxMinutes: 180,
   stepMinutes: 5,
@@ -46,7 +57,7 @@ export const PACKS = [
 ];
 
 export const ITEMS = {
-  freeze: { id: 'freeze', art: 'freeze', name: 'Bloqueio de ofensiva', text: 'Salva a chama num dia sem leitura.', price: 350, coin: 'leaves' },
+  freeze: { id: 'freeze', art: 'freeze', name: 'Bloqueio de ofensiva', text: 'Salva a chama num dia sem leitura.', weekText: 'Salva a chama numa semana que não fechou.', price: 350, coin: 'leaves' },
   boost: { id: 'boost', art: 'leaf-pile', name: 'Adubo', text: 'Folhas em dobro nas próximas 3 sessões.', price: 10, coin: 'diamonds' },
 };
 

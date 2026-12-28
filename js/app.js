@@ -1,7 +1,7 @@
 import { store, STORE_KEY } from './store.js';
-import { reconcile, startSession, finishSession, sessionState, pauseSession, resumeSession, strictBreak, streak, dayKey } from './engine.js';
+import { reconcile, startSession, finishSession, sessionState, pauseSession, resumeSession, strictBreak, streak, weekState, setMode, changeWeekGoal, dayKey } from './engine.js';
 import { SPECIES, FLAMES, DAILY_GOALS, RULES } from './catalog.js';
-import { clock, minutesLabel } from './dates.js';
+import { clock, minutesLabel, missing } from './dates.js';
 import { mountArt, ico, art } from './art/index.js';
 import { $, sheet, closeSheet, toast, coin, confirmSheet, leafRain, num } from './dom.js';
 import { homeView, mountHome, tickLive, homeActions, ui } from './views/home.js';
@@ -13,7 +13,8 @@ import { profileView, mountProfile, profileActions, profileForms } from './views
 import { bookActions, bookForms, pageStep, hooks as bookHooks } from './views/books.js';
 import { accountActions, authSheet, statusText, hooks as accountHooks } from './views/account.js';
 import { cloud } from './cloud.js';
-import { heroFlame, weekStrip } from './views/streak.js';
+import { heroFlame, weekStrip, weekMeter } from './views/streak.js';
+import { modeActions, modeForms, modeCards, hoursPick, mountHours, firstWeekNote } from './views/mode.js';
 import { sessionsIn } from './engine.js';
 import { setupPwa, keepAwake, notifyDone } from './pwa.js';
 import { shelfView, mountShelf, shelfActions } from './views/shelf.js';
@@ -33,7 +34,7 @@ let today = dayKey();
 /* ---------- desenho da tela ---------- */
 
 function chrome(s, r) {
-  const lit = s.days[dayKey()]?.st === 'done';
+  const lit = s.days[dayKey()]?.st === 'done' || weekState(s)?.met;
   $('#purse').innerHTML = `
     <button class="stat" data-act="open-tab" data-id="ofensiva" aria-label="Ofensiva: ${streak(s)} dias">${ico(lit ? 'flame' : streak(s) ? 'mini-today' : 'mini-out', 28)}<b>${streak(s)}</b></button>
     <button class="stat" data-act="open-shop" data-id="itens" aria-label="${s.leaves} folhas">${ico('leaf', 26)}<b>${num(s.leaves)}</b></button>
@@ -137,7 +138,14 @@ async function showResult(r) {
     <h2>${r.streak === 1 ? 'dia de ofensiva' : 'dias de ofensiva'}</h2>
     ${r.stageUp ? '<p>Sua chama evoluiu.</p>' : ''}
     ${weekStrip(s, 36)}
+    ${weekState(s) && !r.weekDone ? weekMeter(s) : ''}
     <div class="sheet-btns"><button class="btn green" data-close="">Continuar</button></div>`, { label: 'Ofensiva', cls: 'fire' });
+  if (r.weekDone) await sheet(`
+    <div class="sheet-art">${ico('bd-weeks', 160)}</div>
+    <h2>Semana cumprida</h2>
+    <p>A chama está garantida até domingo.</p>
+    <div class="loot"><span>+${coin('leaves', r.weekDone.leaves, 30)}</span><span>+${coin('diamonds', r.weekDone.diamonds, 30)}</span></div>
+    <div class="sheet-btns"><button class="btn green" data-close="">Continuar</button></div>`, { label: 'Semana cumprida', onOpen: () => leafRain(36) });
 }
 
 async function showEvents(events) {
@@ -146,7 +154,7 @@ async function showEvents(events) {
     <div class="sheet-art">${img}</div><h2>${title}</h2><p>${text}</p>
     <div class="sheet-btns"><button class="btn green" data-close="">${btn}</button></div>`, { label: title });
   if (ice.length && !lost) await one(ico('freeze', 150), 'Ofensiva salva', `${ice.length === 1 ? 'Um bloqueio segurou' : `${ice.length} bloqueios seguraram`} seus ${ice[0].streak} dias.`);
-  if (lost) await one(art('hero-out', 190, 'hero-flame'), 'A chama apagou', `Foram ${lost.streak} ${lost.streak === 1 ? 'dia' : 'dias'}. A brasa ainda está quente.`, 'Reacender');
+  if (lost) await one(art('hero-out', 190, 'hero-flame'), 'A chama apagou', `${lost.week ? `${missing(lost.short, true)} para fechar a semana. ` : ''}Foram ${lost.streak} ${lost.streak === 1 ? 'dia' : 'dias'}. A brasa ainda está quente.`, 'Reacender');
   for (const e of events) {
     if (e.type === 'pact-won') { await sheet(`<div class="sheet-art">${ico('pact', 150)}</div><h2>Pacto cumprido</h2><p>${e.pact.days} dias sem falhar.</p><div class="loot"><span>+${coin('diamonds', e.pact.prize, 30)}</span></div><div class="sheet-btns"><button class="btn green" data-close="">Continuar</button></div>`, { label: 'Pacto cumprido', onOpen: () => leafRain(36) }); }
     if (e.type === 'pact-lost') await one(ico('pact', 150, 'faded'), 'Pacto quebrado', `Os ${e.pact.stake} diamantes do depósito se foram.`);
@@ -200,10 +208,14 @@ function tick() {
 
 async function welcome() {
   await sheet(`
-    <div class="sheet-art">${ico('sapling', 130)}</div>
-    <h2>Qual é a sua meta por dia?</h2>
-    <form class="form" data-form="welcome">
-      <div class="goal-list">${DAILY_GOALS.map((g) => `<label class="goal-opt"><input class="sr" type="radio" name="goal" value="${g.min}" ${g.min === 45 ? 'checked' : ''}><b>${g.min} min</b><span>${g.name}</span></label>`).join('')}</div>
+    <div class="sheet-art">${ico('sapling', 96)}</div>
+    <h2>Como você quer jogar?</h2>
+    <form class="form" data-form="welcome" data-mode="diario">
+      ${modeCards('diario', true)}
+      <fieldset class="only-diario"><legend>Minutos por dia</legend>
+        <div class="goal-list">${DAILY_GOALS.map((g) => `<label class="goal-opt"><input class="sr" type="radio" name="goal" value="${g.min}" ${g.min === 45 ? 'checked' : ''}><b>${g.min}</b><span>${g.name}</span></label>`).join('')}</div>
+      </fieldset>
+      <fieldset class="only-semanal"><legend>Horas por semana</legend>${hoursPick(store.state.weekGoal)}</fieldset>
       <label>Seu nome<input name="name" maxlength="24" autocomplete="nickname"></label>
       <button class="btn green">Começar</button>
       ${cloud.ready ? '<button type="button" class="btn dark" data-signup>Cadastrar email</button><button type="button" class="btn flat" data-have-account>Já tenho conta</button>' : ''}
@@ -211,6 +223,10 @@ async function welcome() {
     label: 'Boas-vindas',
     cls: 'welcome',
     onOpen: (d) => {
+      const form = $('form', d);
+      form.addEventListener('change', () => { form.dataset.mode = form.elements.mode.value; });
+      mountHours(d, firstWeekNote);
+      document.activeElement.blur(); // abre sem nenhum cartão contornado
       $('[data-signup]', d)?.addEventListener('click', () => authSheet({ over: true, create: true }));
       $('[data-have-account]', d)?.addEventListener('click', () => authSheet({ over: true }));
     },
@@ -221,8 +237,13 @@ async function welcome() {
 const forms = {
   ...profileForms,
   ...bookForms,
+  ...modeForms,
   welcome: (f, { state }) => {
     state.goal = Number(f.get('goal')) || 45;
+    if (f.get('mode') === 'semanal') {
+      changeWeekGoal(state, Number(f.get('hours')) * 60);
+      setMode(state, 'semanal');
+    }
     state.profile.name = String(f.get('name')).trim().slice(0, 24);
     state.onboarded = true;
     state.week = state.month = null; // metas da semana e do mês nascem do tamanho da meta escolhida
@@ -240,7 +261,7 @@ const jump = (hash, sel) => {
 };
 
 const actions = {
-  ...homeActions, ...shopActions, ...calendarActions, ...goalsActions, ...forestActions, ...profileActions, ...bookActions, ...shelfActions, ...accountActions,
+  ...homeActions, ...shopActions, ...calendarActions, ...goalsActions, ...forestActions, ...profileActions, ...bookActions, ...shelfActions, ...modeActions, ...accountActions,
   start: () => { start(); return false; },
   pause: (d, { state }) => { sessionState(state).paused ? resumeSession(state) : pauseSession(state); },
   'finish-free': (d, { state }) => {

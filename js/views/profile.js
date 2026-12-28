@@ -1,12 +1,12 @@
 import { store } from '../store.js';
-import { rank, stats, goalFor, changeGoal, dayKey, addDays } from '../engine.js';
-import { DAILY_GOALS } from '../catalog.js';
+import { rank, stats, paceFor, isWeekly, changeGoal, dayKey, addDays } from '../engine.js';
 import { fromKey, longDay, minutesLabel, WEEK_LETTERS } from '../dates.js';
 import { ico } from '../art/index.js';
 import { $, bar, esc, num, dec, sheet, closeSheet, toast, confirmSheet } from '../dom.js';
 import { avatarView } from './shop.js';
 import { install } from '../pwa.js';
 import { shelfBar } from './shelf.js';
+import { modePanel } from './mode.js';
 import { accountCard } from './account.js';
 import { cloud } from '../cloud.js';
 import { pickFile, cropImage } from '../photo.js';
@@ -16,7 +16,7 @@ import { preview } from '../alarm.js';
 
 function chart(s) {
   const today = dayKey(), days = Array.from({ length: 14 }, (_, i) => addDays(today, i - 13));
-  const mins = days.map((k) => Math.floor((s.days[k]?.s || 0) / 60 + 0.01)), goal = goalFor(s, today);
+  const mins = days.map((k) => Math.floor((s.days[k]?.s || 0) / 60 + 0.01)), goal = paceFor(s, today);
   const step = [15, 30, 60, 120, 180, 240].find((x) => x * 3 >= Math.max(goal * 1.15, ...mins)) || 300;
   const max = step * 3, y = (m) => 150 - (m / max) * 136, bw = 15, gap = 294 / 14;
   const label = (m) => (m >= 60 ? `${dec(m / 60)}h` : String(m));
@@ -34,7 +34,7 @@ function chart(s) {
       <path class="goal" d="M30 ${y(goal)}H326"/>
     </svg>
     <div class="tip" hidden></div>
-    <p class="goal-key"><i></i>Meta: ${goal} min</p>
+    <p class="goal-key"><i></i>${isWeekly(s) ? `Ritmo da semana: ${goal} min por dia` : `Meta: ${goal} min`}</p>
   </div>`;
 }
 
@@ -59,7 +59,7 @@ export function mountProfile(root) {
 /* ---------- tela ---------- */
 
 export function profileView(s) {
-  const r = rank(s), st = stats(s), p = s.profile, goal = goalFor(s, dayKey());
+  const r = rank(s), st = stats(s), p = s.profile;
   return `
   <section class="me" aria-label="Perfil">
     <div class="banner">${ico(p.banner, 480)}</div>
@@ -76,12 +76,8 @@ export function profileView(s) {
     <div>${ico('books', 42)}<b>${num(st.books)}</b><span>livros</span></div>
   </section>
   <section class="panel"><h2>Últimos 14 dias</h2>${chart(s)}</section>
+  ${modePanel(s)}
   ${shelfBar(s)}
-  <section class="panel" aria-labelledby="h-goal">
-    <h2 id="h-goal">Meta diária</h2>
-    <div class="goals5" role="group" aria-label="Meta diária">${DAILY_GOALS.map((g) => `<button data-act="goal" data-id="${g.min}" aria-pressed="${g.min === goal}"><b>${g.min}</b><span>${g.name}</span></button>`).join('')}</div>
-    ${s.nextGoal ? `<p class="hint">A partir de amanhã: ${s.nextGoal.min} min</p>` : ''}
-  </section>
   <section class="panel rows" aria-label="Ajustes">
     ${window.FolhearNative ? '' : `<button class="set" data-act="install">${ico('phone', 36)}<span class="grow">Instalar no celular</span>${ico('g-right', 18)}</button>`}
     <button class="set" data-act="alarm" role="switch" aria-checked="${s.prefs.alarm}">${ico('alarm', 36)}<span class="grow">Alarme no fim do tempo</span><i class="switch"></i></button>

@@ -19,7 +19,7 @@ export function calendarPanel(s) {
     const min = (s.days[sel]?.s || 0) / 60, trees = sessionsIn(s, [sel, sel]).filter((x) => x.ok).length;
     const st = dayStatus(s, sel);
     detail = `<div class="cal-detail">${DAY_ART[st] ? ico(DAY_ART[st], 40) : ''}<div><b>${longDay(sel)}</b><span>${
-      st === 'ice' ? 'Salvo por um bloqueio' : min >= 1 ? `${minutesLabel(min)} de leitura${trees ? `, ${trees} ${trees === 1 ? 'árvore' : 'árvores'}` : ''}` : st === 'missed' ? 'A chama apagou' : st === 'today' ? 'Ainda dá tempo' : 'Sem leitura'
+      st === 'ice' ? 'Salvo por um bloqueio' : min >= 1 ? `${minutesLabel(min)} de leitura${trees ? `, ${trees} ${trees === 1 ? 'árvore' : 'árvores'}` : ''}` : st === 'missed' ? 'A chama apagou' : st === 'today' ? 'Ainda dá tempo' : st === 'rest' ? 'Sem leitura, mas a semana segura a chama' : 'Sem leitura'
     }</span></div></div>`;
   }
 

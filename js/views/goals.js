@@ -1,8 +1,9 @@
 import { store } from '../store.js';
-import { journeys, weeklyChallenges, monthEpic, pactState, claimJourney, claimWeekly, claimMonth, sealPact, dayKey } from '../engine.js';
+import { isWeekly, journeys, weeklyChallenges, monthEpic, pactState, claimJourney, claimWeekly, claimMonth, sealPact, dayKey } from '../engine.js';
 import { JOURNEYS, PACTS, TIERS } from '../catalog.js';
 import { diffDays, addDays, monthName, monthLength } from '../dates.js';
 import { ico } from '../art/index.js';
+import { weekMeter } from './streak.js';
 import { bar, coin, dec, num, plural, sheet, toast, leafRain, confirmSheet } from '../dom.js';
 
 const amount = (c) => (c.unit === 'h' ? `${dec(c.value)} / ${c.target} h` : `${num(Math.min(c.value, c.target))} / ${num(c.target)}`);
@@ -65,9 +66,10 @@ export function goalsView(s) {
   </section>
   <section class="panel" aria-labelledby="h-week">
     <div class="head"><h2 id="h-week">Esta semana</h2><span>${wLeft === 0 ? 'acaba hoje' : `${wLeft} ${wLeft === 1 ? 'dia' : 'dias'}`}</span></div>
+    ${isWeekly(s) ? weekMeter(s) : ''}
     ${weeklyList(s)}
   </section>
-  <section class="panel" aria-label="Pacto">${pactCard(s)}</section>
+  ${isWeekly(s) ? '' : `<section class="panel" aria-label="Pacto">${pactCard(s)}</section>`}
   <section aria-labelledby="h-journeys">
     <h2 id="h-journeys" class="lone">Jornadas</h2>
     <div class="journeys">${list.map(journeyCard).join('')}</div>

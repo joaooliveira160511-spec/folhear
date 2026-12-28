@@ -19,6 +19,12 @@ export function freshState(now = Date.now()) {
     boost: 0,
     goal: 45,
     nextGoal: null,
+    mode: 'diario',
+    modeFrom: '',
+    nextMode: null,
+    weekGoal: 300,
+    nextWeekGoal: null,
+    weeks: {},
     bestStreak: 0,
     days: {},
     sessions: [],
@@ -42,6 +48,13 @@ const COVER = /^(https:\/\/covers\.openlibrary\.org\/b\/id\/\d+-[SML]\.jpg(\?def
 export const safeCover = (url) => (COVER.test(url) ? url : '');
 export const safePhotos = (map) => Object.fromEntries(Object.entries(map || {}).filter(([k, v]) => /^[\w-]+$/.test(k) && PHOTO.test(v)));
 
+const DAY = /^\d{4}-\d\d-\d\d$/;
+const later = (x) => (x && DAY.test(x.from) ? x : null);
+const weekMinutes = (min) => Math.min(RULES.weekMaxHours, Math.max(RULES.weekMinHours, Math.round((Number(min) || 0) / 60))) * 60;
+const safeWeeks = (map) => Object.fromEntries(Object.entries(map || {})
+  .filter(([k, w]) => DAY.test(k) && DAY.test(w?.from) && w.goal > 0)
+  .map(([k, w]) => [k, { goal: Number(w.goal), from: w.from, ...(w.met && { met: true }), ...(w.paid && { paid: true }), ...(w.ice && { ice: true }) }]));
+
 // Aceita um arquivo de cópia de segurança ou um salvo antigo e completa o que faltar.
 export function hydrate(raw, now = Date.now()) {
   if (!raw || typeof raw !== 'object' || !raw.days || !Array.isArray(raw.sessions)) return null;
@@ -53,8 +66,131 @@ export function hydrate(raw, now = Date.now()) {
   s.books = (Array.isArray(raw.books) ? raw.books : []).map((b) => ({ ...b, cover: safeCover(b.cover) }));
   s.photos = safePhotos(raw.photos);
   s.removed = Array.isArray(raw.removed) ? raw.removed : [];
+  s.mode = raw.mode === 'semanal' ? 'semanal' : 'diario';
+  s.modeFrom = DAY.test(raw.modeFrom) ? raw.modeFrom : '';
+  s.nextMode = later(raw.nextMode);
+  s.weekGoal = weekMinutes(s.weekGoal);
+  s.nextWeekGoal = later(raw.nextWeekGoal);
+  s.weeks = safeWeeks(raw.weeks);
   for (const n of ['leaves', 'diamonds', 'freezes', 'boost', 'bestStreak']) s[n] = Math.max(0, Math.floor(Number(s[n]) || 0));
   return s;
+}
+
+/* ---------- modo de jogo ---------- */
+
+// Diário: a meta é do dia. Semanal: a meta é da semana, de domingo a domingo; cada dia com
+// leitura soma na ofensiva, e ela só acaba se a semana fechar sem a meta.
+// s.weeks guarda as semanas jogadas no modo semanal: { goal, from, met, paid, ice }.
+const modeAt = (s, k) => (s.nextMode && k >= s.nextMode.from ? s.nextMode.mode : k >= s.modeFrom ? s.mode : 'diario');
+const weekGoalAt = (s, k) => (s.nextWeekGoal && k >= s.nextWeekGoal.from ? s.nextWeekGoal.min : s.weekGoal);
+const weekRec = (s, k) => { const w = s.weeks[weekStart(k)]; return w && k >= w.from ? w : null; };
+const isSaturday = (k) => fromKey(k).getDay() === 6;
+export const isWeekly = (s, now = Date.now()) => !!weekRec(s, dayKey(now));
+
+// Semana que começa no meio pede só a parte dos dias que restam, em passos de 10 minutos.
+export const weekShare = (goal, from) => {
+  const past = diffDays(weekStart(from), from);
+  return past ? Math.max(RULES.weekDayMin, Math.ceil((goal * (7 - past)) / 70) * 10) : goal;
+};
+
+function openWeek(s, k) {
+  const id = weekStart(k);
+  if (!s.weeks[id] && modeAt(s, k) === 'semanal') {
+    const from = s.modeFrom > id ? s.modeFrom : id;
+    s.weeks[id] = { goal: weekShare(weekGoalAt(s, k), from), from };
+  }
+  return weekRec(s, k);
+}
+
+const weekSeconds = (s, id) => weekDays(id).reduce((t, k) => t + (k >= s.weeks[id].from ? s.days[k]?.s || 0 : 0), 0);
+
+export const weekPay = (goal) => {
+  const h = Math.min(RULES.weekPayHours, Math.max(1, Math.floor(goal / 60)));
+  return { leaves: h * RULES.weekHourLeaves, diamonds: h * RULES.weekHourDiamonds };
+};
+
+// Marca as semanas cumpridas e paga cada uma só uma vez.
+function payWeeks(s) {
+  const out = { count: 0, leaves: 0, diamonds: 0 };
+  for (const [id, w] of Object.entries(s.weeks)) {
+    if (!w.met && weekSeconds(s, id) + 0.5 >= w.goal * 60) w.met = true;
+    if (!w.met || w.paid) continue;
+    w.paid = true;
+    const pay = weekPay(w.goal);
+    s.leaves += pay.leaves;
+    s.diamonds += pay.diamonds;
+    out.count++;
+    out.leaves += pay.leaves;
+    out.diamonds += pay.diamonds;
+  }
+  return out.count ? out : null;
+}
+
+// Como está a semana de hoje, ou null no modo diário.
+export function weekState(s, now = Date.now()) {
+  const today = dayKey(now), id = weekStart(today), w = weekRec(s, today);
+  if (!w) return null;
+  const read = weekSeconds(s, id) / 60, met = !!w.met || read + 0.01 >= w.goal;
+  return {
+    goal: w.goal, from: w.from, partial: w.from > id, read, met,
+    left: met ? 0 : Math.max(1, Math.ceil(w.goal - read - 0.01)),
+    progress: Math.min(1, read / w.goal),
+    daysLeft: 7 - fromKey(today).getDay(),
+  };
+}
+
+// O dia de hoje passa a valer pela regra do modo novo.
+function regrade(s, k) {
+  const d = s.days[k];
+  if (!d) return;
+  delete d.goal;
+  d.goal = goalFor(s, k);
+  if (d.s + 0.5 >= d.goal * 60) d.st = 'done'; else delete d.st;
+}
+
+// Entrar no semanal vale já. Sair só no domingo, com a semana fechada, a não ser que ela tenha começado hoje.
+export function setMode(s, mode, now = Date.now()) {
+  const today = dayKey(now), id = weekStart(today);
+  if (mode === s.mode) {
+    const pending = !!s.nextMode;
+    s.nextMode = null;
+    return pending ? 'stay' : 'same';
+  }
+  if (mode === 'semanal') {
+    if (s.pact) return 'pact';
+    Object.assign(s, { mode, modeFrom: today, nextMode: null, weekGoal: weekGoalAt(s, today), nextWeekGoal: null });
+    openWeek(s, today);
+    regrade(s, today);
+    s.bestStreak = Math.max(s.bestStreak, streak(s, now));
+    return 'now';
+  }
+  const w = weekRec(s, today);
+  if (w && (w.from !== today || w.met)) {
+    s.nextMode = { mode, from: addDays(id, 7) };
+    return 'sunday';
+  }
+  delete s.weeks[id];
+  Object.assign(s, { mode, modeFrom: today, nextMode: null });
+  regrade(s, today);
+  return 'now';
+}
+
+// Subir a meta vale já. Baixar, só no domingo; e semana cumprida não reabre.
+export function changeWeekGoal(s, minutes, now = Date.now()) {
+  const today = dayKey(now), w = weekRec(s, today), min = weekMinutes(minutes);
+  if (min === s.weekGoal) {
+    const pending = !!s.nextWeekGoal;
+    s.nextWeekGoal = null;
+    return pending ? 'stay' : 'same';
+  }
+  if (min < s.weekGoal && w && (w.from !== today || w.met)) {
+    s.nextWeekGoal = { min, from: addDays(weekStart(today), 7) };
+    return 'sunday';
+  }
+  s.weekGoal = min;
+  s.nextWeekGoal = null;
+  if (w && !w.met) w.goal = weekShare(min, w.from);
+  return w?.met ? 'sunday' : 'now';
 }
 
 /* ---------- meta do dia ---------- */
@@ -62,8 +198,12 @@ export function hydrate(raw, now = Date.now()) {
 export const goalFor = (s, k) => {
   const d = s.days[k];
   if (d?.goal) return d.goal;
+  if (weekRec(s, k)) return RULES.weekDayMin;
   return s.nextGoal && k >= s.nextGoal.from ? s.nextGoal.min : s.goal;
 };
+
+// Ritmo diário que a meta pede, seja ela do dia ou da semana.
+export const paceFor = (s, k) => (weekRec(s, k) ? Math.round(weekGoalAt(s, k) / 7) : goalFor(s, k));
 
 // Subir a meta vale já. Baixar só vale amanhã, e nunca durante um pacto.
 export function changeGoal(s, min, now = Date.now()) {
@@ -86,19 +226,27 @@ export function changeGoal(s, min, now = Date.now()) {
 const isDone = (s, k) => s.days[k]?.st === 'done';
 const isIce = (s, k) => s.days[k]?.st === 'ice';
 
-// Dias cumpridos em sequência terminando em `k`. Dia congelado segura a corrente, mas não soma.
+// Do domingo para trás, uma semana do modo semanal só segura a corrente se foi cumprida ou salva.
+const linked = (s, k) => {
+  const w = isSaturday(k) && weekRec(s, k);
+  return !w || !!(w.met || w.ice);
+};
+
+// Dias cumpridos em sequência terminando em `k`. Dia congelado, ou sem leitura no modo semanal, segura a corrente mas não soma.
 export function streakEndingAt(s, k) {
   let n = 0, d = k;
-  while (isDone(s, d) || isIce(s, d)) {
+  while (isDone(s, d) || isIce(s, d) || weekRec(s, d)) {
     if (isDone(s, d)) n++;
     d = addDays(d, -1);
+    if (!linked(s, d)) break;
   }
   return n;
 }
+const streakBefore = (s, k) => { const d = addDays(k, -1); return linked(s, d) ? streakEndingAt(s, d) : 0; };
 
 export function streak(s, now = Date.now()) {
   const today = dayKey(now);
-  return streakEndingAt(s, isDone(s, today) ? today : addDays(today, -1));
+  return isDone(s, today) || weekRec(s, today) ? streakEndingAt(s, today) : streakBefore(s, today);
 }
 
 export function streakStage(n) {
@@ -107,12 +255,14 @@ export function streakStage(n) {
   return { index: i, stage: STREAK_STAGES[i] || null, next: STREAK_STAGES[i + 1] || null };
 }
 
-// 'done' | 'ice' | 'missed' | 'today' | 'today-done' | 'future' | 'before'
+// 'done' | 'ice' | 'rest' | 'missed' | 'today' | 'today-done' | 'future' | 'before'
 export function dayStatus(s, k, now = Date.now()) {
   const today = dayKey(now), st = s.days[k]?.st;
   if (k === today) return st === 'done' ? 'today-done' : 'today';
   if (k > today) return 'future';
   if (st) return st;
+  const w = weekRec(s, k);
+  if (w) return w.ice ? 'ice' : w.met || weekStart(k) === weekStart(today) ? 'rest' : 'missed';
   return k < s.startDay ? 'before' : 'missed';
 }
 
@@ -123,7 +273,13 @@ export function widgetDays(s, count = 14, now = Date.now()) {
     const day = addDays(first, i), at = fromKey(day).getTime();
     const c = structuredClone({ ...s, photos: {}, active: null });
     if (i) reconcile(c, at); // gasta bloqueios e perde a ofensiva como o app faria
-    return { day, streak: streak(c, at), done: c.days[day]?.st === 'done', week: weekDays(day).map((k) => dayStatus(c, k, at)) };
+    const w = weekState(c, at);
+    return {
+      day, streak: streak(c, at), done: c.days[day]?.st === 'done',
+      week: weekDays(day).map((k) => dayStatus(c, k, at)),
+      weekly: w && { goal: w.goal, read: Math.floor(w.read + 0.01), left: w.left, met: w.met, daysLeft: w.daysLeft },
+      today: { goal: goalFor(c, day), read: Math.floor((c.days[day]?.s || 0) / 60 + 0.01) },
+    };
   });
 }
 
@@ -217,6 +373,7 @@ function credit(s, segs) {
   for (let [a, b] of segs) {
     while (a < b) {
       const cut = Math.min(b, nextMidnight(a)), k = dayKey(a);
+      openWeek(s, k);
       const d = (s.days[k] ||= { s: 0 });
       d.goal ||= goalFor(s, k);
       d.s += (cut - a) / 1000;
@@ -258,8 +415,11 @@ export function finishSession(s, { giveUp = false, now = Date.now() } = {}) {
     leaves = leavesFor(sec / 60, { strict: a.strict, boost: s.boost > 0 });
     if (s.boost > 0) s.boost--;
   }
-  leaves += finished.length * RULES.dayLeaves;
-  const diamonds = finished.length * RULES.dayDiamonds;
+  // No modo semanal o prêmio é da semana, não do dia.
+  const paidDays = finished.filter((k) => !weekRec(s, k)).length;
+  const weekDone = payWeeks(s);
+  leaves += paidDays * RULES.dayLeaves;
+  const diamonds = paidDays * RULES.dayDiamonds;
   s.leaves += leaves;
   s.diamonds += diamonds;
 
@@ -269,6 +429,7 @@ export function finishSession(s, { giveUp = false, now = Date.now() } = {}) {
     session, alive, leaves, diamonds, finished,
     dayDone: finished.includes(today) || (finished.length > 0 && n > before),
     streak: n,
+    weekDone,
     stageUp: streakStage(n).index > streakStage(before).index,
   };
 }
@@ -278,11 +439,27 @@ export function finishSession(s, { giveUp = false, now = Date.now() } = {}) {
 export function reconcile(s, now = Date.now()) {
   if (s.active) return [];
   const today = dayKey(now), events = [];
+  // Leitura que já fechava a semana ao juntar dois aparelhos ou ao entrar no modo semanal.
+  const joined = payWeeks(s);
+  if (joined) events.push({ type: 'week-paid', diamonds: joined.diamonds });
 
   if (s.lastSeen < today) {
     for (let k = s.lastSeen; k < today; k = addDays(k, 1)) {
+      const w = openWeek(s, k);
+      if (w) { // no modo semanal só se julga no fim do sábado
+        const run = !w.met && isSaturday(k) ? streakEndingAt(s, k) : 0;
+        if (!run) continue;
+        if (s.freezes > 0) {
+          s.freezes--;
+          w.ice = true;
+          events.push({ type: 'ice', day: k, streak: run, week: true });
+        } else {
+          events.push({ type: 'lost', day: k, streak: run, week: true, short: Math.ceil(w.goal - weekSeconds(s, weekStart(k)) / 60 - 0.01) });
+        }
+        continue;
+      }
       if (s.days[k]?.st) continue;
-      const run = streakEndingAt(s, addDays(k, -1));
+      const run = streakBefore(s, k);
       if (!run) continue;
       if (s.freezes > 0) {
         s.freezes--;
@@ -295,6 +472,9 @@ export function reconcile(s, now = Date.now()) {
     s.lastSeen = today;
   }
   if (s.nextGoal && s.nextGoal.from <= today) { s.goal = s.nextGoal.min; s.nextGoal = null; }
+  if (s.nextMode && s.nextMode.from <= today) { s.mode = s.nextMode.mode; s.modeFrom = s.nextMode.from; s.nextMode = null; }
+  if (s.nextWeekGoal && s.nextWeekGoal.from <= today) { s.weekGoal = s.nextWeekGoal.min; s.nextWeekGoal = null; }
+  openWeek(s, today);
 
   const pact = pactState(s, now);
   if (pact?.lost) { events.push({ type: 'pact-lost', pact: s.pact }); s.pact = null; }
@@ -313,7 +493,7 @@ export function reconcile(s, now = Date.now()) {
       const sum = got.reduce((t, c) => t + c.pay, 0);
       if (sum) { s.diamonds += sum; events.push({ type: 'week-paid', diamonds: sum }); }
     }
-    s.week = { id: wk, goal: goalFor(s, today), claimed: [] };
+    s.week = { id: wk, goal: paceFor(s, today), weekly: !!weekRec(s, today), claimed: [] };
   }
   const mo = monthOf(today);
   if (!s.month || s.month.id !== mo) {
@@ -322,7 +502,7 @@ export function reconcile(s, now = Date.now()) {
       if (m.done && !m.claimed) { s.diamonds += m.pay; events.push({ type: 'month-paid', diamonds: m.pay }); }
     }
     const left = monthLength(mo) - Number(today.slice(8)) + 1;
-    s.month = { id: mo, hours: Math.max(3, Math.ceil((goalFor(s, today) * left * 1.25) / 60)), from: today, claimed: false };
+    s.month = { id: mo, hours: Math.max(3, Math.ceil((paceFor(s, today) * left * 1.25) / 60)), from: today, claimed: false };
   }
   return events;
 }
@@ -355,7 +535,8 @@ export function stats(s) {
     trees, flawless, long, dawn,
     day: Math.floor(Math.max(0, ...Object.values(s.days).map((d) => d.s + 0.5)) / 3600),
     books: s.books.filter((b) => b.done).length,
-    weeks: [...weeks.values()].filter((n) => n === 7).length,
+    // semana perfeita: os sete dias no modo diário, ou a meta inteira no semanal
+    weeks: [...weeks].filter(([w, n]) => (s.weeks[w] ? s.weeks[w].met && s.weeks[w].from <= w : n === 7)).length,
     months: [...months].filter(([m, n]) => n === monthLength(m)).length,
   };
 }
@@ -423,7 +604,9 @@ export function weeklyChallenges(s) {
   for (const x of list) clean = x.ok ? clean + 1 : 0;
 
   const pool = {
-    full: { text: 'Cumpra a meta nos 7 dias', value: days.filter((k) => isDone(s, k)).length, target: 7, pay: 20 },
+    full: s.week.weekly
+      ? { text: 'Leia em todos os 7 dias', value: days.filter((k) => isDone(s, k)).length, target: 7, pay: 20 }
+      : { text: 'Cumpra a meta nos 7 dias', value: days.filter((k) => isDone(s, k) && (!weekRec(s, k) || s.days[k].s + 0.5 >= G * 60)).length, target: 7, pay: 20 },
     long: { text: 'Faça 4 sessões de 90 minutos', value: ok.filter((x) => x.s >= 5400).length, target: 4, pay: 18 },
     double: { text: 'Dobre a meta do dia 4 vezes', value: secs.filter((x) => x + 0.5 >= G * 120).length, target: 4, pay: 18 },
     strict: { text: 'Plante 7 árvores em foco total', value: ok.filter((x) => x.x && x.s >= 1800).length, target: 7, pay: 16 },
@@ -431,6 +614,7 @@ export function weeklyChallenges(s) {
     peak: { text: `Leia ${peak} horas num só dia`, value: Math.floor((Math.max(...secs) + 0.5) / 360) / 10, target: peak, pay: 16, unit: 'h' },
     dawn: { text: 'Leia antes das 7h em 4 dias', value: new Set(ok.filter((x) => { const h = new Date(x.t).getHours(); return h >= 4 && h < 7; }).map((x) => dayKey(x.t))).size, target: 4, pay: 18 },
   };
+  if (s.week.weekly) delete pool.double;
   const rnd = seeded('semana' + s.week.id);
   const ids = Object.keys(pool).map((id) => [rnd(), id]).sort((a, b) => a[0] - b[0]).slice(0, 2).map((x) => x[1]);
   const picked = [
@@ -466,7 +650,7 @@ export function claimMonth(s) {
 
 export function sealPact(s, days, now = Date.now()) {
   const p = PACTS.find((x) => x.days === days);
-  if (!p || s.pact) return 'busy';
+  if (!p || s.pact || isWeekly(s, now)) return 'busy'; // pacto é aposta de meta diária
   if (s.diamonds < p.stake) return 'poor';
   const today = dayKey(now);
   s.diamonds -= p.stake;
@@ -622,6 +806,17 @@ export function merge(a, b) {
     if (done) d.st = 'done';
     else if (x?.st === 'ice' || y?.st === 'ice') d.st = 'ice';
     out.days[k] = d;
+  }
+
+  // Vale o modo escolhido por último. Se foi a volta ao diário, as semanas abertas dali em diante caem.
+  const pick = older.modeFrom > newer.modeFrom ? older : newer;
+  for (const n of ['mode', 'modeFrom', 'nextMode', 'weekGoal', 'nextWeekGoal']) out[n] = structuredClone(pick[n]);
+  out.weeks = {};
+  for (const id of new Set([...Object.keys(older.weeks), ...Object.keys(newer.weeks)])) {
+    const x = newer.weeks[id], y = older.weeks[id], w = { ...y, ...x };
+    if (out.mode === 'diario' && out.modeFrom && w.from >= out.modeFrom) continue;
+    for (const n of ['met', 'paid', 'ice']) if (x?.[n] || y?.[n]) w[n] = true;
+    out.weeks[id] = w;
   }
 
   if (older.week && out.week?.id === older.week.id) out.week.claimed = [...new Set([...older.week.claimed, ...out.week.claimed])];

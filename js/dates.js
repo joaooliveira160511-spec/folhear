@@ -62,6 +62,9 @@ export const minutesLabel = (min) => {
   return `${Math.floor(m / 60)}h${r ? two(r) : ''}`;
 };
 
+// 'Falta 1h30', 'Faltam 45 min', 'Faltam 2h'
+export const missing = (min, past = false) => `${min === 1 || (min >= 60 && min < 120) ? (past ? 'Faltou' : 'Falta') : past ? 'Faltaram' : 'Faltam'} ${minutesLabel(min)}`;
+
 // Relógio do cronômetro: 2700 -> '45:00', 5400 -> '1:30:00'
 export const clock = (sec) => {
   const s = Math.max(0, Math.ceil(sec));
